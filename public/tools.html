@@ -3,56 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10b981">
-  <title>PDF & AI Tools — e-Mitra</title>
+  <meta name="theme-color" content="#5b3df5">
+  <title>PDF & AI Document Studio — e-Mitra</title>
   <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/css/app.css">
-  <style>
-    .tools-nav {
-      display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none;
-    }
-    .tools-nav::-webkit-scrollbar { display: none; }
-    .tool-tab {
-      flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px;
-      border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
-      color: var(--text); font-weight: 600; font-size: 0.95rem; cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tool-tab:hover { border-color: var(--primary); }
-    .tool-tab.active {
-      background: var(--primary); color: #ffffff; border-color: var(--primary);
-      box-shadow: 0 4px 14px rgba(91, 61, 245, 0.35);
-    }
-    .preset-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-    .preset-chip {
-      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line);
-      background: var(--surface-2); font-size: 0.85rem; font-weight: 600; cursor: pointer;
-    }
-    .preset-chip.active {
-      background: var(--primary-soft); color: var(--primary); border-color: var(--primary);
-    }
-    .result-card {
-      margin-top: 20px; padding: 20px; border-radius: var(--radius);
-      background: var(--surface-2); border: 1px dashed var(--line); text-align: center;
-    }
-    .preview-box {
-      max-width: 100%; max-height: 380px; border-radius: 12px;
-      margin: 14px auto; box-shadow: var(--shadow); display: block; object-fit: contain;
-    }
-    .pay-banner {
-      background: var(--warn-soft); border: 1px solid var(--warn); border-radius: 12px;
-      padding: 14px; margin-top: 14px; text-align: left;
-    }
-    .free-badge {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-      border-radius: 999px; background: var(--ok-soft); color: var(--ok);
-      font-size: 0.85rem; font-weight: 700;
-    }
-  </style>
+  <link rel="stylesheet" href="/css/tools.css">
 </head>
 <body>
   <header class="topbar">
@@ -66,58 +25,121 @@
     </div>
   </header>
 
-  <main class="container">
-    <div style="margin: 16px 0 10px">
-      <h1 style="font-size: 1.6rem; margin-bottom: 4px" data-i18n="tools_head">PDF & AI Document Studio</h1>
-      <p class="muted small" data-i18n="tools_sub">Fast, private document tools for students, forms & exams. First use is Free!</p>
-    </div>
+  <main class="tools-layout">
+    <!-- VIEW 1: All Tools Catalog (iLovePDF Style Grid) -->
+    <section id="toolsCatalogView">
+      <div class="tools-hero">
+        <div class="tools-hero-badge">
+          <span class="dot"></span>
+          <span>100% In-Browser Private • Instant &amp; Free</span>
+        </div>
+        <h1 data-i18n="tools_hero_title">Every tool you need to work with PDFs in one place</h1>
+        <p data-i18n="tools_hero_sub">All the tools you need to merge, split, compress, convert, rotate, sign, unlock, and watermark PDFs with ease. 100% private in your browser!</p>
 
-    <!-- Navigation Pills -->
-    <nav class="tools-nav" id="toolsNav">
-      <button class="tool-tab active" data-tool="compress">🗜️ <span data-i18n="t_compress">Compress PDF</span></button>
-      <button class="tool-tab" data-tool="merge">📑 <span data-i18n="t_merge">Merge PDF</span></button>
-      <button class="tool-tab" data-tool="img2pdf">🖼️ <span data-i18n="t_img2pdf">Photos to PDF</span></button>
-      <button class="tool-tab" data-tool="scanner">🔍 <span data-i18n="t_scanner">AI Scanner</span></button>
-      <button class="tool-tab" data-tool="resizer">🪪 <span data-i18n="t_resizer">Govt Photo Resizer</span></button>
-      <button class="tool-tab" data-tool="split">✂️ <span data-i18n="t_split">Split PDF</span></button>
-      <button class="tool-tab" data-tool="unlock">🔓 <span data-i18n="t_unlock">Unlock Aadhaar</span></button>
-    </nav>
+        <!-- Search Bar -->
+        <div class="tools-search-wrap">
+          <svg class="tools-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="tools-search-input" id="toolSearchInput" placeholder="Search all PDF tools (e.g. word, excel, split, merge, sign)..." data-i18n-ph="search_tools_ph" autocomplete="off">
+          <button class="tools-search-clear hidden" id="toolSearchClear" type="button" aria-label="Clear search">✕</button>
+        </div>
 
-    <!-- Tool Panels Container -->
-    <div id="toolBody" class="card" style="margin-top: 12px">
-      <div id="toolHeader" style="margin-bottom: 16px">
-        <h2 id="toolTitle" style="margin:0 0 4px">🗜️ Compress PDF</h2>
-        <p class="muted small" id="toolDesc" style="margin:0">Shrink PDF size to fit Rajasthan SSO, UPSC, SSC, and university admission portals.</p>
+        <!-- Category Filters -->
+        <div class="category-pills" id="categoryPills">
+          <button class="category-pill active" data-category="all" type="button"><span data-i18n="cat_all">All Tools</span> <span class="badge-count" id="countAll">21</span></button>
+          <button class="category-pill" data-category="organize" type="button">📑 <span data-i18n="cat_organize">Organize PDF</span></button>
+          <button class="category-pill" data-category="optimize" type="button">🗜️ <span data-i18n="cat_optimize">Optimize PDF</span></button>
+          <button class="category-pill" data-category="convert_to" type="button">🖼️ <span data-i18n="cat_convert_to">Convert to PDF</span></button>
+          <button class="category-pill" data-category="convert_from" type="button">📄 <span data-i18n="cat_convert_from">Convert from PDF</span></button>
+          <button class="category-pill" data-category="edit" type="button">✏️ <span data-i18n="cat_edit">Edit PDF</span></button>
+          <button class="category-pill" data-category="security" type="button">🔒 <span data-i18n="cat_security">PDF Security</span></button>
+          <button class="category-pill" data-category="govt" type="button">🪪 <span data-i18n="cat_govt">Govt &amp; Exams</span></button>
+        </div>
       </div>
 
-      <!-- Dropzone -->
-      <label class="dropzone" id="toolDropzone">
+      <!-- Tools Grid -->
+      <div class="tools-grid" id="toolsGrid">
+        <!-- Rendered dynamically by tools.js -->
+      </div>
+    </section>
+
+    <!-- VIEW 2: Dedicated Tool Studio Workspace -->
+    <section id="toolsStudioView" class="studio-view hidden">
+      <div class="studio-top-nav">
+        <button class="studio-back-btn" id="studioBackBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <span data-i18n="back_to_tools">All PDF Tools</span>
+        </button>
+        <div class="studio-breadcrumbs">
+          <a href="/tools" id="studioBreadcrumbHome">Tools</a>
+          <span>›</span>
+          <span id="studioBreadcrumbCat" class="muted">Organize</span>
+          <span>›</span>
+          <b id="studioBreadcrumbTool">Merge PDF</b>
+        </div>
+      </div>
+
+      <!-- Studio Header Card -->
+      <div class="studio-header-card" id="studioHeaderCard">
+        <div class="studio-header-icon" id="studioHeaderIcon">📑</div>
+        <div class="studio-header-info">
+          <h2 id="studioTitle">Merge PDF</h2>
+          <p id="studioDesc">Combine multiple PDFs in the order you want with the easiest PDF merger.</p>
+          <span class="studio-privacy-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            100% In-Browser Privacy — Files never leave your browser
+          </span>
+        </div>
+      </div>
+
+      <!-- Studio Dropzone -->
+      <label class="studio-dropzone" id="studioDropzone">
         <input type="file" id="toolFileInput">
-        <span class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
-        <b id="toolDropTitle" data-i18n="drop_title">Tap to choose files</b>
-        <small id="toolDropSub" class="muted">Supports PDF, JPG, PNG, HEIC</small>
+        <div class="studio-dz-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        </div>
+        <div class="studio-dz-title" id="studioDropTitle">Select PDF files</div>
+        <div class="studio-dz-sub" id="studioDropSub">or drag &amp; drop PDF documents here</div>
+        <div class="studio-dz-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Browse Files
+        </div>
       </label>
 
-      <!-- Selected files list -->
-      <div class="file-list" id="toolFileList" style="margin-top: 12px"></div>
+      <!-- Selected Files Tray -->
+      <div class="studio-files-tray hidden" id="studioFilesTray">
+        <div class="studio-files-header">
+          <b id="studioFilesCount">Selected Files (0)</b>
+          <label class="btn btn-sm btn-ghost" style="cursor:pointer;margin:0">
+            <input type="file" id="addMoreFilesInput" style="display:none">
+            + Add more files
+          </label>
+        </div>
+        <div id="studioFilesList"></div>
+      </div>
 
-      <!-- Tool Options Area -->
-      <div id="toolOptions" style="margin-top: 16px"></div>
+      <!-- Options Area -->
+      <div class="studio-options-card" id="studioOptionsCard">
+        <div id="toolOptions"></div>
+      </div>
 
       <!-- Action Button -->
-      <button class="btn btn-primary btn-lg btn-block" type="button" id="toolActionBtn" style="margin-top: 16px" disabled>
-        Process Document
-      </button>
+      <div class="studio-action-wrap">
+        <button class="btn btn-primary studio-action-btn" type="button" id="toolActionBtn" disabled>
+          Process Document
+        </button>
+      </div>
 
-      <!-- Progress Box -->
-      <div id="toolProgress" class="hidden" style="margin-top: 16px">
-        <div class="progress"><div id="toolProgressBar" style="width: 50%"></div></div>
-        <p class="muted small center" id="toolProgressText" style="margin-top: 8px">Processing...</p>
+      <!-- Progress Card -->
+      <div id="toolProgress" class="studio-progress-card hidden">
+        <div class="studio-progress-bar-wrap">
+          <div class="studio-progress-bar-fill" id="toolProgressBar" style="width: 30%"></div>
+        </div>
+        <p class="muted small center" id="toolProgressText" style="margin: 0; font-weight: 600">Processing document...</p>
       </div>
 
       <!-- Result Screen -->
-      <div id="toolResult" class="result-card hidden"></div>
-    </div>
+      <div id="toolResult" class="studio-result-card hidden"></div>
+    </section>
   </main>
 
   <script type="module" src="/js/tools.js"></script>
