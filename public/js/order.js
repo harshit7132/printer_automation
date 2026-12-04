@@ -215,6 +215,7 @@ function bind() {
       toast(t('cash_waiting', { amount: rupees(order.amount) }), 'ok');
     } catch (err) {
       toast(errorText(err), 'bad');
+      if (err.code === 'bad_state') load();
     }
   });
   $('#flipBtn')?.addEventListener('click', async (e) => {
@@ -232,6 +233,7 @@ function bind() {
       update(await api(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} }));
     } catch (err) {
       toast(errorText(err), 'bad');
+      if (err.code === 'bad_state') load();
     }
   });
   root.querySelectorAll('[data-preview]').forEach((btn) => {
@@ -265,11 +267,15 @@ function update(o) {
   const prev = order?.status;
   if (!order) myOrders.add(o);
   order = o;
-  const sig = [o.status, o.queuePosition, o.note, o.deliveries.length].join('|');
+  const sig = [o.status, o.paymentMode, o.amount, o.queuePosition, o.note, o.deliveries.length].join('|');
   if (sig !== lastSig) {
     lastSig = sig;
     render();
-    if (prev && prev !== o.status && ['printed', 'completed'].includes(o.status)) navigator.vibrate?.([120, 60, 120]);
+    if (prev && prev !== o.status) {
+      if (['printed', 'completed'].includes(o.status)) navigator.vibrate?.([120, 60, 120]);
+      if (o.status === 'rejected') toast(t('h_rejected'), 'bad');
+      if (prev === 'payment_submitted' && o.status === 'awaiting_payment') toast(o.note || t('owner_note'), 'bad');
+    }
   }
   if (FINAL.includes(order.status) && es) {
     es.close();

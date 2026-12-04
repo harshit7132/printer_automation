@@ -560,6 +560,13 @@ $('#payBtn').addEventListener('click', async () => {
     location.href = '/order?id=' + encodeURIComponent(order.id);
   } catch (err) {
     toast(errorText(err), 'bad');
+    if (err.code === 'bad_state' && state.order?.id) {
+      sessionStorage.removeItem(PRINT_ORDER_KEY);
+      sessionStorage.removeItem(PRINT_STEP_KEY);
+      sessionStorage.removeItem('emitra_print_opts_' + state.order.id);
+      setTimeout(() => { location.href = '/order?id=' + encodeURIComponent(state.order.id); }, 900);
+      return;
+    }
     btn.disabled = false;
   }
 });

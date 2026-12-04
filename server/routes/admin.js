@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import QRCode from 'qrcode';
 import { config } from '../config.js';
 import { db, getSettings, setSetting, audit } from '../db.js';
-import { safeEqual, randomId } from '../crypto.js';
+import { safeEqual, randomId, encryptJSON, decryptJSON } from '../crypto.js';
 import { requireAdmin, setSession, clearSession } from '../auth.js';
 import { processUpload, storeFile, readStored, purgeOrderFiles, cleanupTmp, fileName, TMP_DIR, MAX_FILE_MB } from '../files.js';
 import { loadOrder, adminView, setStatus, FINAL } from '../orders.js';
@@ -192,10 +192,22 @@ r.post('/orders/:id/action', asyncH(async (req, res) => {
       setStatus(o.id, o.type === 'print' ? 'queued' : 'in_progress', { verified_at: t, paid_at: o.paid_at || t, admin_note: null });
       if (o.type === 'print') kick();
       break;
-    case 'payment_missing':
+    case 'payment_missing': {
       if (o.status !== 'payment_submitted') bad();
-      setStatus(o.id, 'awaiting_payment', { admin_note: note || 'Payment not found. Please check the UTR / transaction ID and try again.' });
+      const pii = decryptJSON(o.pii) || {};
+      const wasCash = pii.paymentMode === 'cash';
+      if (wasCash) {
+        delete pii.paymentMode;
+      }
+      const fallbackMsg = wasCash
+        ? 'Cash not received at counter yet. Please pay at the counter or pay via UPI.'
+        : 'Payment not found. Please check the UTR / transaction ID and try again.';
+      setStatus(o.id, 'awaiting_payment', {
+        ...(wasCash ? { pii: encryptJSON(pii) } : {}),
+        admin_note: note || fallbackMsg,
+      });
       break;
+    }
     case 'reject':
       if (FINAL.includes(o.status) || o.status === 'printing') bad();
       setStatus(o.id, 'rejected', { admin_note: note || null, done_at: t });

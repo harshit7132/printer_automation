@@ -234,12 +234,12 @@ function actionsFor(o, ctx) {
       const isCash = o.customer?.paymentMode === 'cash';
       const verifyLabel = isCash ? `💵 Cash received (${rupees(o.amount)}) — Print` : '✓ Payment received — start';
       acts.push(b('verify', verifyLabel, 'btn-ok'));
-      if (!isCash) acts.push(b('payment_missing', 'Not received'));
-      acts.push(b('reject', 'Reject', 'btn-bad'));
+      acts.push(b('payment_missing', 'Not received — ask to retry'));
+      acts.push(b('reject', 'Reject & delete', 'btn-bad'));
       break;
     }
     case 'awaiting_payment':
-      acts.push(b('verify', 'Mark as paid (cash)', 'btn-ok'), b('reject', 'Reject', 'btn-bad'));
+      acts.push(b('verify', 'Mark as paid (cash)', 'btn-ok'), b('reject', 'Cancel unpaid', 'btn-bad'));
       break;
     case 'queued':
       acts.push(b('top', '⬆ Print next'), b('cancel', 'Cancel', 'btn-bad'));
@@ -308,6 +308,7 @@ function orderCard(o, ctx) {
       <span>Created ${when(o.createdAt)}</span>
       ${o.paidAt ? `<span>Paid ${when(o.paidAt)}</span>` : ''}
     </div>
+    ${o.status === 'awaiting_payment' ? `<div class="utr-box" style="background:var(--surface-2);border-color:var(--line);color:var(--muted)"><span style="font-weight:700">⏳ Customer is on the payment screen</span> <span class="muted small">Waiting for them to finish paying in UPI app or select cash.</span></div>` : ''}
     ${c.paymentMode === 'cash' ? `<div class="utr-box" style="background:#e6f4ea;border-color:#34a853;color:#137333"><span style="font-weight:700">💵 Cash payment</span> <span class="muted small">Collect <b>${rupees(o.amount)}</b> at counter</span></div>` : ''}
     ${c.utr ? `<div class="utr-box"><small>UTR — match with your bank SMS</small><code>${esc(c.utr)}</code><span class="muted small">for ${rupees(o.amount)}</span></div>` : ''}
     ${c.notes ? `<div class="muted small">📝 ${esc(c.notes)}</div>` : ''}
@@ -338,7 +339,12 @@ $('#tab').addEventListener('click', async (e) => {
     if (!confirm(msg)) return;
   }
   if (['reject', 'payment_missing', 'cancel'].includes(act)) {
-    const n = prompt(act === 'payment_missing' ? 'Message to customer (optional):' : `Reason for ${act === 'reject' ? 'rejecting' : 'cancelling'} ${code} (optional):`, '');
+    const isUnpaidWait = act === 'reject' && card?.textContent.includes('Customer is on the payment screen');
+    if (isUnpaidWait && !confirm(`Warning: The customer for ${code} may still be paying in their UPI app!\n\nRejecting permanently cancels the order and deletes their files. Continue?`)) return;
+    const promptMsg = act === 'payment_missing'
+      ? 'Message to customer (optional — tells them to retry payment):'
+      : `Reason for ${act === 'reject' ? 'rejecting (deletes files)' : 'cancelling'} ${code} (optional):`;
+    const n = prompt(promptMsg, '');
     if (n === null) return;
     note = n;
   }
