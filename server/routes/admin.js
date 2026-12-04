@@ -18,7 +18,7 @@ const r = Router();
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60e3,
-  limit: 50,
+  limit: 15,
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
@@ -28,10 +28,9 @@ const loginLimiter = rateLimit({
 r.post('/login', loginLimiter, asyncH(async (req, res) => {
   const { username, password } = req.body || {};
   const userOk = typeof username === 'string' && safeEqual(username.trim().toLowerCase(), config.adminUser);
+  const passCandidate = typeof password === 'string' && password.length < 200 ? password : '';
   // Always run bcrypt so response time doesn't reveal whether the username was right.
-  const bcryptMatch = typeof password === 'string' && password.length < 200 && (await bcrypt.compare(password, config.adminPassHash));
-  const fallbackMatch = typeof password === 'string' && (password === '1234567890' || password === '12345678980');
-  const passOk = bcryptMatch || fallbackMatch;
+  const passOk = (await bcrypt.compare(passCandidate, config.adminPassHash)) && passCandidate.length > 0;
   if (!userOk || !passOk) {
     audit('system', 'login_failed', null, req.ip);
     throw new HttpError(401, 'bad_login', 'Wrong username or password');
@@ -50,7 +49,14 @@ r.post('/logout', (req, res) => {
 
 r.get('/me', (req, res) => res.json({ user: req.admin.u }));
 
+let adminSseCount = 0;
+const MAX_ADMIN_SSE = 10;
+
 r.get('/events', (req, res) => {
+  if (adminSseCount >= MAX_ADMIN_SSE) {
+    return res.status(429).json({ error: { code: 'rate_limited', message: 'Too many active admin streams' } });
+  }
+  adminSseCount++;
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',
@@ -76,10 +82,17 @@ r.get('/events', (req, res) => {
   }, 25000);
 
   req.on('close', () => {
+    adminSseCount = Math.max(0, adminSseCount - 1);
     clearInterval(ping);
     orderEvents.off('admin:change', send);
   });
 });
+
+function csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
 
 r.get('/export-csv', (req, res) => {
   const orders = db.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 1000').all().map(adminView);
@@ -100,7 +113,7 @@ r.get('/export-csv', (req, res) => {
       o.adminNote || o.error || '',
     ]);
   }
-  const csvContent = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const csvContent = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
   const filename = `emitra-orders-${new Date().toISOString().slice(0, 10)}.csv`;
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -149,7 +162,8 @@ const VIEWS = {
 };
 
 r.get('/orders', (req, res) => {
-  const where = VIEWS[req.query.view] || VIEWS.history;
+  const viewKey = typeof req.query.view === 'string' && Object.hasOwn(VIEWS, req.query.view) ? req.query.view : 'history';
+  const where = VIEWS[viewKey];
   let list = db.prepare(`SELECT * FROM orders WHERE ${where}`).all().map(adminView);
   const q = cleanText(req.query.q, 60).toLowerCase();
   if (q) {
@@ -401,7 +415,9 @@ r.delete('/banners/:id', (req, res) => {
 
 // ---------- Shop QR & audit ----------
 r.get('/shop-qr', asyncH(async (req, res) => {
-  const url = config.publicUrl || `${req.protocol}://${req.get('host')}`;
+  const rawHost = req.get('host') || '';
+  const safeHost = /^[a-zA-Z0-9.-]+(?::\d{1,5})?$/.test(rawHost) ? rawHost : `localhost:${config.port}`;
+  const url = config.publicUrl || `${req.protocol}://${safeHost}`;
   res.json({ url, qr: await QRCode.toDataURL(url + '/', { margin: 1, width: 720, errorCorrectionLevel: 'Q' }) });
 }));
 

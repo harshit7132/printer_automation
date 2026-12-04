@@ -1,5 +1,5 @@
 // Customer print options: validation, page-range parsing, and what the printer can actually do.
-import { HttpError, clampInt } from './util.js';
+import { HttpError, clampInt, cleanText } from './util.js';
 
 export const ALL_PAPERS = ['A4', 'A5', 'A6', 'Letter', 'Legal'];
 // SumatraPDF paper names (passed through pdf-to-printer as paper=<name>)
@@ -69,7 +69,10 @@ export function normalizeOptions(input, fileRow, caps, encrypted = false) {
     scale: SCALE.includes(w.scale) ? w.scale : 'fit',
   };
   if (encrypted) opts.encrypted = true;
-  if (typeof w.password === 'string' && w.password.trim()) opts.password = w.password.trim();
+  if (typeof w.password === 'string') {
+    const cleanPass = cleanText(w.password.replace(/[\r\n\t]/g, ''), 128);
+    if (cleanPass) opts.password = cleanPass;
+  }
   return {
     opts,
     copies: clampInt(w.copies, 1, 100, 1),

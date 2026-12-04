@@ -1,5 +1,5 @@
 import {
-  initPage, $, $$, esc, rupees, fmtSize, upload, toast, errorText, myOrders, validPhone, setFieldError, fileIcon, ICONS,
+  initPage, $, $$, esc, rupees, fmtSize, upload, toast, errorText, myOrders, validPhone, setFieldError, fileThumb, openFilePreview, ICONS,
   mountSavePrompt, saveMe,
 } from './common.js';
 import { t, pick, apply } from './i18n.js';
@@ -172,9 +172,12 @@ async function prepareFile(f) {
 function renderFiles(key) {
   $(`#${key}List`).innerHTML = state[key].map((f, i) => `
     <div class="file-item">
-      ${fileIcon(f.name)}
+      ${fileThumb(f, `data-view="${i}"`)}
       <div class="fmeta"><div class="fname">${esc(f.name)}</div><div class="fsub">${fmtSize(f.size)}</div></div>
-      <button class="icon-btn" type="button" data-rm="${i}" aria-label="${esc(t('remove'))}">${ICONS.trash}</button>
+      <div style="display:flex;align-items:center;gap:4px">
+        <button class="icon-btn view" type="button" data-view="${i}" title="${esc(t('preview'))}" aria-label="${esc(t('preview'))}">${ICONS.eye}</button>
+        <button class="icon-btn" type="button" data-rm="${i}" aria-label="${esc(t('remove'))}">${ICONS.trash}</button>
+      </div>
     </div>`).join('');
 }
 for (const [key, max] of [['res', 12], ['ref', 6]]) {
@@ -190,6 +193,12 @@ for (const [key, max] of [['res', 12], ['ref', 6]]) {
     renderFiles(key);
   });
   $(`#${key}List`).addEventListener('click', (e) => {
+    const v = e.target.closest('[data-view]');
+    if (v) {
+      const f = state[key][Number(v.dataset.view)];
+      if (f) openFilePreview(f, f.name);
+      return;
+    }
     const b = e.target.closest('[data-rm]');
     if (b) { state[key].splice(Number(b.dataset.rm), 1); renderFiles(key); }
   });

@@ -124,6 +124,33 @@ const foundPii = decryptJSON(found.pii);
 assert.equal(foundPii.phone, lookupPhone, 'Decrypted phone must match for authorization');
 db.prepare('DELETE FROM orders WHERE id = ?').run(lookupId);
 
+// 10. Security Hardening Checks
+console.log('✔ Testing Security Hardening...');
+const badPwdOpts = normalizeOptions({ password: `  PASS\x00\n${'X'.repeat(200)}  ` }, fileRow, caps, true);
+assert.equal(badPwdOpts.opts.password.length, 128, 'PDF password must be bounded to 128 chars');
+assert.ok(!/[\x00-\x1f]/.test(badPwdOpts.opts.password), 'PDF password must strip control characters');
+
+const { setSession, clearSession, requireAdmin, COOKIE, CSRF_HEADER, CSRF_VALUE } = await import('../server/auth.js');
+let cookieVal = '';
+const mockRes = {
+  cookie(name, val) { if (name === COOKIE) cookieVal = `${name}=${encodeURIComponent(val)}`; },
+  clearCookie() {},
+};
+setSession({ secure: false }, mockRes, 'owner');
+assert.ok(cookieVal.startsWith(`${COOKIE}=`), 'Session cookie must be issued');
+
+const runAuth = (cookieHeader) => new Promise((resolve) => {
+  requireAdmin(
+    { method: 'POST', headers: { cookie: cookieHeader }, get: (h) => (h.toLowerCase() === CSRF_HEADER ? CSRF_VALUE : undefined) },
+    {},
+    (err) => resolve(err || null),
+  );
+});
+assert.equal(await runAuth(cookieVal), null, 'Valid session should pass requireAdmin');
+assert.equal((await runAuth(`${COOKIE}=%ZZbad%encoding`))?.status, 401, 'Malformed cookie encoding must return 401 without throwing');
+clearSession({ headers: { cookie: cookieVal }, secure: false }, mockRes);
+assert.equal((await runAuth(cookieVal))?.status, 401, 'Cleared session token must be revoked server-side');
+
 console.log('\n=========================================');
-console.log('🎉 ALL TESTS PASSED SUCCESSFULLY! (9/9)');
+console.log('🎉 ALL TESTS PASSED SUCCESSFULLY! (10/10)');
 console.log('=========================================\n');

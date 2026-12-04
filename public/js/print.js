@@ -1,5 +1,5 @@
 import {
-  initPage, $, $$, esc, rupees, fmtSize, api, upload, toast, errorText, myOrders, validPhone, setFieldError, fileIcon, ICONS,
+  initPage, $, $$, esc, rupees, fmtSize, api, upload, toast, errorText, myOrders, validPhone, setFieldError, fileIcon, fileThumb, openFilePreview, ICONS,
   mountSavePrompt, loadMe, saveMe,
 } from './common.js';
 import { t } from './i18n.js';
@@ -202,9 +202,10 @@ function renderLocal() {
   const canCombineId = state.local.length === 2 && state.local.every(isImage);
   const itemsHtml = state.local.map((f, i) => `
     <div class="file-item">
-      ${fileIcon(f.name)}
+      ${fileThumb(f, `data-view="${i}"`)}
       <div class="fmeta"><div class="fname">${esc(f.name)}</div><div class="fsub">${fmtSize(f.size)}</div></div>
       <div style="display:flex;align-items:center;gap:4px">
+        <button class="icon-btn view" type="button" data-view="${i}" title="${esc(t('preview'))}" aria-label="${esc(t('preview'))}">${ICONS.eye}</button>
         ${isImage(f) ? `<button class="icon-btn" type="button" data-rot="${i}" title="${esc(t('rotate'))}">↻</button>` : ''}
         <button class="icon-btn" type="button" data-rm="${i}" aria-label="${esc(t('remove'))}">${ICONS.trash}</button>
       </div>
@@ -260,6 +261,12 @@ dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('o
 dz.addEventListener('dragleave', () => dz.classList.remove('over'));
 dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('over'); addFiles(e.dataTransfer.files); });
 $('#localList').addEventListener('click', async (e) => {
+  const view = e.target.closest('[data-view]');
+  if (view) {
+    const f = state.local[Number(view.dataset.view)];
+    if (f) openFilePreview(f, f.name);
+    return;
+  }
   const rm = e.target.closest('[data-rm]');
   if (rm) { state.local.splice(Number(rm.dataset.rm), 1); renderLocal(); return; }
   const rot = e.target.closest('[data-rot]');
@@ -406,6 +413,7 @@ function optCard(f, multi) {
         <div class="fname" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.name)}</div>
         <div class="fsub muted small">${f.pages === 1 ? t('page_1') : t('pages_n', { n: f.pages })}</div>
       </div>
+      <button class="icon-btn view" type="button" data-act="preview" title="${esc(t('preview'))}" aria-label="${esc(t('preview'))}">${ICONS.eye}</button>
       <button class="icon-btn" type="button" data-act="remove" aria-label="${esc(t('remove'))}">${ICONS.trash}</button>
     </div>
     <div class="controls" style="display:block">
@@ -429,7 +437,7 @@ function optCard(f, multi) {
         <span class="lbl">${esc(t('copies'))}</span>
         <div class="stepper">
           <button type="button" data-act="minus" aria-label="-">−</button>
-          <input type="number" min="1" max="100" value="${f.copies}" inputmode="numeric" data-copies aria-label="${esc(t('copies'))}">
+          <input type="number" min="1" max="100" step="1" pattern="[1-9][0-9]*" value="${f.copies}" inputmode="numeric" data-copies aria-label="${esc(t('copies'))}">
           <button type="button" data-act="plus" aria-label="+">+</button>
         </div>
         <span class="line-price" data-line="${esc(f.id)}"></span>
@@ -466,6 +474,9 @@ $('#optList').addEventListener('click', (e) => {
   const f = fileOf(btn);
   const v = btn.dataset.val;
   switch (btn.dataset.act) {
+    case 'preview':
+      openFilePreview(`/api/orders/${encodeURIComponent(state.order.id)}/preview/${encodeURIComponent(f.id)}`, f.name);
+      return;
     case 'remove': f.removed = true; break;
     case 'color': f.color = v === 'color'; break;
     case 'sides': f.sides = v; break;
@@ -489,13 +500,37 @@ $('#optList').addEventListener('click', (e) => {
   if (btn.dataset.act === 'rangeMode' && v === 'custom') $(`[data-id="${CSS.escape(f.id)}"] [data-range]`)?.focus();
 });
 // typing in copies / page range: update prices without re-rendering (keeps the keyboard open)
+$('#optList').addEventListener('keydown', (e) => {
+  if (e.target.matches('[data-copies]') && ['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
+    e.preventDefault();
+  }
+});
 $('#optList').addEventListener('input', (e) => {
   const f = fileOf(e.target);
-  if (e.target.matches('[data-copies]')) f.copies = Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 1));
+  if (e.target.matches('[data-copies]')) {
+    const digits = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+    if (!digits) {
+      e.target.value = '';
+      f.copies = 1;
+    } else {
+      const n = Math.min(100, Math.max(1, parseInt(digits, 10)));
+      f.copies = n;
+      if (e.target.value !== String(n)) e.target.value = String(n);
+    }
+  }
   if (e.target.matches('[data-range]')) f.range = e.target.value;
   if (e.target.matches('[data-pwd]')) f.password = e.target.value.trim();
   renderTotal();
   saveOptsToStorage();
+});
+$('#optList').addEventListener('change', (e) => {
+  if (e.target.matches('[data-copies]') && !e.target.value) {
+    const f = fileOf(e.target);
+    f.copies = 1;
+    e.target.value = '1';
+    renderTotal();
+    saveOptsToStorage();
+  }
 });
 $('#optList').addEventListener('toggle', (e) => {
   if (e.target.matches('details')) {

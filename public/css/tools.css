@@ -586,6 +586,11 @@
   color: var(--primary);
 }
 
+.studio-file-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
 .studio-file-btn.btn-delete:hover {
   border-color: var(--bad);
   color: var(--bad);

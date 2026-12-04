@@ -23,13 +23,19 @@ app.use(helmet({
     useDefaults: true,
     directives: {
       'default-src': ["'self'"],
-      'script-src': ["'self'", 'https://www.gstatic.com', 'https://apis.google.com', 'https://cdn.jsdelivr.net'],
+      'script-src': [
+        "'self'",
+        'https://www.gstatic.com/firebasejs/',
+        'https://apis.google.com',
+        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.9/',
+        'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/',
+      ],
       'worker-src': ["'self'", 'blob:'],
       'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       'font-src': ["'self'", 'https://fonts.gstatic.com'],
       'img-src': ["'self'", 'data:', 'blob:'],
       'connect-src': ["'self'", 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://www.googleapis.com'],
-      'frame-src': [...fbAuthDomain, 'https://accounts.google.com', 'https://apis.google.com'],
+      'frame-src': ["'self'", 'blob:', ...fbAuthDomain, 'https://accounts.google.com', 'https://apis.google.com'],
       'form-action': ["'self'"],
       'frame-ancestors': ["'none'"],
       'upgrade-insecure-requests': null, // allow plain-http use on the shop Wi-Fi

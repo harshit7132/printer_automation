@@ -1,4 +1,4 @@
-import { initPage, $, esc, rupees, fmtSize, api, toast, errorText, myOrders, ICONS, fileIcon, ApiError } from './common.js';
+import { initPage, $, esc, rupees, fmtSize, api, toast, errorText, myOrders, ICONS, fileIcon, openFilePreview, ApiError } from './common.js';
 import { t, getLang } from './i18n.js';
 
 const sideLabel = (s) => ({ long: t('sides_long'), short: t('sides_short'), manual: t('sides_manual') }[s] || '');
@@ -124,13 +124,17 @@ function statusCard(o) {
 }
 
 function filesCard(o) {
+  const viewBtn = (f) => (!f.purged && f.id
+    ? `<button class="icon-btn view" type="button" data-preview="${esc(f.id)}" data-name="${esc(f.name)}" title="${esc(t('preview'))}" aria-label="${esc(t('preview'))}">${ICONS.eye}</button>`
+    : '');
   if (o.type === 'print') {
     if (!o.files.length) return '';
     return `<div class="card"><h2>${esc(t('your_files'))}</h2><div class="file-list">${o.files.map((f) => `
       <div class="file-item">${fileIcon(f.name)}
         <div class="fmeta"><div class="fname">${esc(f.name)}</div>
           <div class="fsub">${esc(optsLine(f))}</div>
-        </div></div>`).join('')}</div>
+        </div>
+        ${viewBtn(f)}</div>`).join('')}</div>
       <div class="summary-list" style="margin-top:14px"><div class="ln total"><span>${esc(t('total'))}</span><span>${rupees(o.amount)}</span></div></div></div>`;
   }
   const d = o.design || {};
@@ -140,6 +144,10 @@ function filesCard(o) {
         <div class="fmeta"><div class="fname">${esc(f.name)}</div><div class="fsub">${fmtSize(f.size)}</div></div>
         <a class="btn btn-primary btn-sm" href="/api/orders/${encodeURIComponent(o.id)}/download/${encodeURIComponent(f.id)}" download>${ICONS.download} ${esc(t('download'))}</a>
       </div>`).join('')}</div></div>` : ''}
+    ${o.uploads?.length ? `<div class="card"><h2>${esc(t('files_title'))}</h2><div class="file-list">${o.uploads.map((f) => `
+      <div class="file-item">${fileIcon(f.name)}
+        <div class="fmeta"><div class="fname">${esc(f.name)}</div><div class="fsub">${fmtSize(f.size)}</div></div>
+        ${viewBtn(f)}</div>`).join('')}</div></div>` : ''}
     <div class="card"><h2>${esc(t('summary'))}</h2>
       <div class="summary-list">
         <div class="ln"><span>${esc(t('service'))}</span><span>${esc(d.service ? t('svc_' + d.service) : '—')}</span></div>
@@ -225,6 +233,11 @@ function bind() {
     } catch (err) {
       toast(errorText(err), 'bad');
     }
+  });
+  root.querySelectorAll('[data-preview]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openFilePreview(`/api/orders/${encodeURIComponent(id)}/preview/${encodeURIComponent(btn.dataset.preview)}`, btn.dataset.name || 'Document');
+    });
   });
 }
 

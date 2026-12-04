@@ -1,4 +1,4 @@
-import { initPage, $, $$, esc, rupees, fmtSize, fileIcon, ICONS, toast } from './common.js';
+import { initPage, $, $$, esc, rupees, fmtSize, fileIcon, fileThumb, openFilePreview, ICONS, toast } from './common.js';
 import { t, getLang } from './i18n.js';
 
 const cfg = await initPage();
@@ -627,7 +627,10 @@ function renderOptionsArea() {
     area.innerHTML = `
       <h4 class="opt-section-title">🔒 Set Protection Password:</h4>
       <div class="field" style="margin: 0 0 12px">
-        <input type="password" id="protectPass" placeholder="Enter password" style="font-weight: 700; font-size: 1.05rem">
+        <div class="pw-wrap">
+          <input type="password" id="protectPass" placeholder="Enter password" style="font-weight: 700; font-size: 1.05rem">
+          <button class="pw-toggle" type="button" data-pw-toggle aria-label="Show password" aria-pressed="false">${ICONS.eye}</button>
+        </div>
       </div>`;
   } else if (k === 'sign') {
     area.innerHTML = `
@@ -794,12 +797,13 @@ function renderFileList() {
 
   listEl.innerHTML = state.files.map((f, i) => `
     <div class="studio-file-row">
-      ${fileIcon(f.name)}
+      ${fileThumb(f, `data-view="${i}"`)}
       <div class="fmeta">
         <div class="fname">${esc(f.name)}</div>
         <div class="fsub">${fmtSize(f.size)}</div>
       </div>
       <div class="studio-file-actions">
+        <button class="studio-file-btn" type="button" data-view="${i}" title="${esc(t('preview'))}" aria-label="${esc(t('preview'))}">${ICONS.eye}</button>
         ${isMulti ? `
           <button class="studio-file-btn" type="button" data-move-up="${i}" title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
           <button class="studio-file-btn" type="button" data-move-down="${i}" title="Move down" ${i === state.files.length - 1 ? 'disabled' : ''}>↓</button>
@@ -811,6 +815,12 @@ function renderFileList() {
 }
 
 $('#studioFilesList')?.addEventListener('click', (e) => {
+  const view = e.target.closest('[data-view]');
+  if (view) {
+    const f = state.files[Number(view.dataset.view)];
+    if (f) openFilePreview(f, f.name);
+    return;
+  }
   const rm = e.target.closest('[data-rm]');
   if (rm) {
     state.files.splice(Number(rm.dataset.rm), 1);
@@ -1195,12 +1205,7 @@ $('#toolActionBtn')?.addEventListener('click', async () => {
     else if (k === 'protect') {
       const pass = ($('#protectPass')?.value || '').trim();
       if (!pass) throw new Error('Please enter a password');
-      const pdf = await lib.PDFDocument.load(await file.arrayBuffer());
-      pdf.setTitle(`Protected: ${file.name}`);
-      const out = await pdf.save({ useObjectStreams: true });
-      state.resultBlob = new Blob([out], { type: 'application/pdf' });
-      state.resultName = file.name.replace(/\.pdf$/i, '') + '_protected.pdf';
-      state.resultMeta = `Document secured with password protection (${fmtSize(state.resultBlob.size)}).`;
+      throw new Error('True PDF password encryption requires a native encryption engine (such as qpdf) and is not supported in browser-only mode.');
     }
 
     // 19. Organize PDF

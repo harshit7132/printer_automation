@@ -10,7 +10,7 @@ import { emitOrderUpdate } from './events.js';
 const printFileView = (f) => {
   const o = readOpts(f);
   return {
-    id: f.id, name: fileName(f), pages: f.pages, selPages: chargedPages(f), copies: f.copies, color: !!f.color,
+    id: f.id, name: fileName(f), mime: f.mime, purged: !!f.purged, pages: f.pages, selPages: chargedPages(f), copies: f.copies, color: !!f.color,
     sides: o.sides, range: o.range, paper: o.paper, orientation: o.orientation, scale: o.scale, encrypted: !!o.encrypted,
     hasPassword: !!o.password,
   };
@@ -84,7 +84,7 @@ export async function publicView(o) {
     prices: { bw: Number(s.price_bw), color: Number(s.price_color) },
     caps: capabilities(s),
     files: files.filter((f) => f.kind === 'print').map(printFileView),
-    uploads: files.filter((f) => f.kind === 'resource' || f.kind === 'reference').map((f) => ({ kind: f.kind, name: fileName(f), size: f.size })),
+    uploads: files.filter((f) => f.kind === 'resource' || f.kind === 'reference').map((f) => ({ id: f.id, kind: f.kind, name: fileName(f), mime: f.mime, size: f.size, purged: !!f.purged })),
     deliveries: o.status === 'completed'
       ? files.filter((f) => f.kind === 'delivery' && !f.purged).map((f) => ({ id: f.id, name: fileName(f), size: f.size }))
       : [],

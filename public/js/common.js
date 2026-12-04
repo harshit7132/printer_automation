@@ -219,7 +219,7 @@ export function openSignIn({ reason = '' } = {}) {
         <div class="divider">${esc(t('or'))}</div>
         <form data-email novalidate>
           <div class="field"><label for="siEmail">${esc(t('si_email'))}</label><input id="siEmail" type="email" autocomplete="email" required></div>
-          <div class="field"><label for="siPass">${esc(t('si_password'))}</label><input id="siPass" type="password" autocomplete="current-password" minlength="6" required></div>
+          <div class="field"><label for="siPass">${esc(t('si_password'))}</label><div class="pw-wrap"><input id="siPass" type="password" autocomplete="current-password" minlength="6" required><button class="pw-toggle" type="button" data-pw-toggle aria-label="Show password" aria-pressed="false">${ICONS.eye}</button></div></div>
           <button class="btn btn-primary btn-block" type="submit" data-submit>${esc(t('si_signin'))}</button>
           <div class="si-links">
             <button class="link-btn" type="button" data-mode>${esc(t('si_new'))}</button>
@@ -344,10 +344,112 @@ export const ICONS = {
   user: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   save: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
 };
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-pw-toggle]');
+  if (!btn) return;
+  const input = btn.closest('.pw-wrap')?.querySelector('input');
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(show));
+  btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  btn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+});
 
 export function fileIcon(name) {
   const ext = (name.split('.').pop() || '').toLowerCase();
   const cls = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? 'img' : ext === 'pdf' ? '' : 'other';
   return `<div class="ficon ${cls}">${esc(ext.slice(0, 4).toUpperCase() || 'FILE')}</div>`;
+}
+
+const thumbUrls = new WeakMap();
+export function fileThumb(file, viewAttr = '') {
+  const isImg = /^image\/(jpeg|png|webp|gif)$/i.test(file?.type || '') || /\.(jpe?g|png|webp|gif)$/i.test(file?.name || '');
+  if (!isImg) return fileIcon(file?.name || 'file');
+  let url = thumbUrls.get(file);
+  if (!url) {
+    url = URL.createObjectURL(file);
+    thumbUrls.set(file, url);
+  }
+  return `<img class="fthumb" src="${url}" alt="${esc(file.name)}" ${viewAttr}>`;
+}
+
+export async function openFilePreview(source, name = 'Document') {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  wrap.innerHTML = `
+    <div class="modal preview-modal" role="dialog" aria-modal="true" aria-label="${esc(name)}">
+      <button class="icon-btn modal-x" type="button" data-close aria-label="Close">${ICONS.x}</button>
+      <div class="preview-head"><h3 title="${esc(name)}">${esc(name)}</h3></div>
+      <div class="preview-stage"><div class="loader"><svg class="spin" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg></div></div>
+      <div class="preview-foot"></div>
+    </div>`;
+  document.body.append(wrap);
+  document.body.classList.add('no-scroll');
+
+  let blobUrl = '';
+  const close = () => {
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    wrap.remove();
+    document.body.classList.remove('no-scroll');
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = (e) => e.key === 'Escape' && close();
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close]')) close(); });
+
+  const stage = wrap.querySelector('.preview-stage');
+  const foot = wrap.querySelector('.preview-foot');
+
+  try {
+    let blob;
+    if (typeof source === 'string') {
+      const res = await fetch(source, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Could not load file');
+      blob = await res.blob();
+    } else {
+      blob = source;
+    }
+    blobUrl = URL.createObjectURL(blob);
+    const mime = (blob.type || '').toLowerCase();
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    const isImg = mime.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(ext);
+    const isPdf = mime === 'application/pdf' || ext === 'pdf';
+    const isText = mime.startsWith('text/') || ['txt', 'md', 'csv', 'json', 'html', 'htm', 'log'].includes(ext);
+
+    stage.innerHTML = '';
+    if (isImg) {
+      const img = document.createElement('img');
+      img.src = blobUrl;
+      img.alt = name;
+      stage.append(img);
+    } else if (isPdf) {
+      const frame = document.createElement('iframe');
+      frame.src = blobUrl;
+      frame.title = name;
+      stage.append(frame);
+    } else if (isText) {
+      const pre = document.createElement('pre');
+      pre.className = 'preview-pre';
+      pre.textContent = (await blob.slice(0, 102400).text()) || '(Empty file)';
+      stage.append(pre);
+    } else {
+      const p = document.createElement('p');
+      p.className = 'muted small';
+      p.style.padding = '24px';
+      p.style.textAlign = 'center';
+      p.textContent = t('preview_unavail');
+      stage.append(p);
+    }
+
+    foot.innerHTML = `
+      <a class="btn btn-sm btn-ghost" href="${blobUrl}" target="_blank" rel="noopener">${esc(t('open_tab'))}</a>
+      <a class="btn btn-sm btn-primary" href="${blobUrl}" download="${esc(name)}">${ICONS.download} ${esc(t('download'))}</a>`;
+  } catch (err) {
+    stage.innerHTML = `<p class="muted small" style="padding:24px;text-align:center">${esc(err.message || 'Could not load preview')}</p>`;
+  }
 }

@@ -22,7 +22,14 @@ const limited = (req, res) => res.status(429).json({ error: { code: 'rate_limite
 const lim = (windowMin, limit) => rateLimit({ windowMs: windowMin * 60e3, limit, standardHeaders: 'draft-7', legacyHeaders: false, handler: limited });
 const createLimiter = lim(60, 30);
 const actionLimiter = lim(15, 40);
+const lookupLimiter = lim(15, 10);
 const readLimiter = lim(5, 400);
+const sseLimiter = lim(5, 60);
+
+const sseByIp = new Map();
+const sseByOrder = new Map();
+const MAX_SSE_PER_IP = 6;
+const MAX_SSE_PER_ORDER = 20;
 
 const upload = multer({
   storage: multer.diskStorage({ destination: TMP_DIR, filename: (req, file, cb) => cb(null, randomId(12)) }),
@@ -162,18 +169,19 @@ r.post('/design-orders', createLimiter, upload.fields([{ name: 'resources', maxC
 }));
 
 // ---------- Shared ----------
-r.post('/orders/lookup', readLimiter, asyncH(async (req, res) => {
+r.post('/orders/lookup', lookupLimiter, asyncH(async (req, res) => {
   const code = cleanText(req.body?.code, 20).toUpperCase();
   const phone = cleanPhone(req.body?.phone);
   if (!code || !phone) throw new HttpError(400, 'bad_request', 'Please enter your Order Code and Phone Number');
 
   const order = db.prepare('SELECT * FROM orders WHERE code = ?').get(code);
-  if (!order) throw new HttpError(404, 'not_found', 'No order found with this code');
-
-  const pii = decryptJSON(order.pii) || {};
-  const orderPhone = cleanPhone(pii.phone || '');
-  if (orderPhone !== phone) {
-    throw new HttpError(403, 'mismatch', 'Phone number does not match this order');
+  const pii = order ? decryptJSON(order.pii) : null;
+  let orderPhone = '';
+  try {
+    if (pii?.phone) orderPhone = cleanPhone(pii.phone);
+  } catch { /* ignore erased or malformed phone */ }
+  if (!order || !orderPhone || orderPhone !== phone) {
+    throw new HttpError(403, 'lookup_failed', 'Order not found or phone number does not match');
   }
 
   res.json({ id: order.id, code: order.code, type: order.type, status: order.status });
@@ -183,8 +191,17 @@ r.get('/orders/:id', readLimiter, asyncH(async (req, res) => {
   res.json(await publicView(mustLoad(req.params.id)));
 }));
 
-r.get('/orders/:id/events', asyncH(async (req, res) => {
+r.get('/orders/:id/events', sseLimiter, asyncH(async (req, res) => {
   const o = mustLoad(req.params.id);
+  const ip = req.ip || 'unknown';
+  const ipCount = sseByIp.get(ip) || 0;
+  const orderCount = sseByOrder.get(o.id) || 0;
+  if (ipCount >= MAX_SSE_PER_IP || orderCount >= MAX_SSE_PER_ORDER) {
+    throw new HttpError(429, 'rate_limited', 'Too many active event connections');
+  }
+  sseByIp.set(ip, ipCount + 1);
+  sseByOrder.set(o.id, orderCount + 1);
+
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',
@@ -216,6 +233,10 @@ r.get('/orders/:id/events', asyncH(async (req, res) => {
   req.on('close', () => {
     clearInterval(ping);
     orderEvents.off(`order:${o.id}`, handler);
+    const nextIp = (sseByIp.get(ip) || 1) - 1;
+    if (nextIp <= 0) sseByIp.delete(ip); else sseByIp.set(ip, nextIp);
+    const nextOrd = (sseByOrder.get(o.id) || 1) - 1;
+    if (nextOrd <= 0) sseByOrder.delete(o.id); else sseByOrder.set(o.id, nextOrd);
   });
 }));
 
@@ -259,6 +280,21 @@ r.post('/orders/:id/cancel', actionLimiter, asyncH(async (req, res) => {
   setStatus(o.id, 'cancelled');
   audit('customer', 'cancelled', o.id, o.code);
   res.json(await publicView(loadOrder(o.id)));
+}));
+
+r.get('/orders/:id/preview/:fid', readLimiter, asyncH(async (req, res) => {
+  const o = mustLoad(req.params.id);
+  const f = isId(req.params.fid) && db.prepare("SELECT * FROM files WHERE id = ? AND order_id = ? AND kind IN ('print','resource','reference') AND purged = 0").get(req.params.fid, o.id);
+  if (!f) throw new HttpError(404, 'not_found', 'File not found');
+  const INLINE_OK = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+  res.set('Content-Type', f.mime);
+  if (INLINE_OK.has(f.mime)) {
+    const ascii = fileName(f).replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+    res.set('Content-Disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName(f))}`);
+  } else {
+    res.set('Content-Disposition', contentDisposition(fileName(f)));
+  }
+  res.send(readStored(f.id));
 }));
 
 r.get('/orders/:id/download/:fid', readLimiter, asyncH(async (req, res) => {
