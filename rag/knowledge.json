@@ -1,0 +1,185 @@
+{
+  "version": "1.0.0",
+  "chunks": [
+    {
+      "id": "overview",
+      "category": "general",
+      "routes": ["/"],
+      "keywords": ["help", "start", "what", "services", "emitra", "kiosk", "menu", "options", "confused", "where", "guide", "मदद", "शुरू", "क्या", "सुविधा", "कहाँ", "ई-मित्र"],
+      "title_en": "Welcome & Services Overview",
+      "title_hi": "सेवाओं की जानकारी",
+      "content_en": "At {shopName}, you can do 3 things from the Home screen:\n1. **Print documents** (/print) — Upload PDF, JPG, PNG, or iPhone HEIC photos, pick colour/B&W, copies, 2-sided or 2-in-1 ID card mode, pay by UPI/cash, and collect prints.\n2. **Get a design made** (/design) — Order visiting cards, logos, wedding invitations, banners, posters, or resumes.\n3. **PDF & Document Studio** (/tools) — 31+ instant tools (compress <100KB for Govt forms, merge, split, resize passport photo/signature, unlock e-Aadhaar, watermark, sign).\n\nTell me what you want to do and I'll take you right there!",
+      "content_hi": "{shopName} पर आप होम पेज से 3 मुख्य काम कर सकते हैं:\n1. **दस्तावेज़ प्रिंट करें** (/print) — PDF, JPG, PNG या iPhone HEIC फ़ोटो अपलोड करें, कलर/ब्लैक-एंड-व्हाइट व कॉपी चुनें, UPI या कैश से भुगतान करें और प्रिंट लें।\n2. **डिज़ाइन बनवाएं** (/design) — विज़िटिंग कार्ड, लोगो, शादी कार्ड, बैनर, पोस्टर या बायोडाटा बनवाएं।\n3. **PDF व डॉक्यूमेंट टूल्स** (/tools) — सरकारी फॉर्म के लिए PDF 100KB से कम करना, मर्ज, स्प्लिट, पासपोर्ट फ़ोटो/हस्ताक्षर रीसाइज़, ई-आधार अनलॉक आदि।\n\nबताइए आपको क्या काम करवाना है, मैं सही पेज खोल दूँगा!",
+      "actions": [
+        { "label_en": "Print Documents", "label_hi": "प्रिंट करवाएं", "href": "/print" },
+        { "label_en": "PDF Tools", "label_hi": "PDF टूल्स", "href": "/tools" },
+        { "label_en": "Order Design", "label_hi": "डिज़ाइन बनवाएं", "href": "/design" }
+      ]
+    },
+    {
+      "id": "pricing",
+      "category": "pricing",
+      "routes": ["/", "/print", "/design"],
+      "keywords": ["price", "cost", "rate", "rates", "charge", "fee", "money", "rupees", "how much", "bw", "color", "colour", "package", "offer", "discount", "कीमत", "रेट", "कितने", "पैसे", "रुपये", "शुल्क", "ऑफर", "प्रिंट रेट"],
+      "title_en": "Print Rates, Offers & Design Packages",
+      "title_hi": "प्रिंट रेट, ऑफ़र और डिज़ाइन पैकेज",
+      "content_en": "Current shop rates at {shopName}:\n• **Black & White print:** {priceBw} per printed page/side\n• **Colour print:** {priceColor} per printed page/side\n• **Two-sided printing:** Charged per printed side\n• **PDF Tools:** 1st service is Free, then ₹2 kiosk fee\n• **Design Packages:** {packagesSummary}\n{bannersSummary}",
+      "content_hi": "{shopName} की वर्तमान दरें:\n• **ब्लैक एंड व्हाइट प्रिंट:** {priceBw} प्रति पेज\n• **कलर प्रिंट:** {priceColor} प्रति पेज\n• **दो-तरफ़ा प्रिंटिंग:** प्रति छपे हुए हिस्से के हिसाब से\n• **PDF टूल्स:** पहली सेवा मुफ़्त, उसके बाद ₹2 कियोस्क शुल्क\n• **डिज़ाइन पैकेज:** {packagesSummary}\n{bannersSummary}",
+      "actions": [
+        { "label_en": "Start Print Order", "label_hi": "प्रिंट ऑर्डर शुरू करें", "href": "/print" },
+        { "label_en": "View Design Packages", "label_hi": "डिज़ाइन पैकेज देखें", "href": "/design" }
+      ]
+    },
+    {
+      "id": "print_flow",
+      "category": "print",
+      "routes": ["/print"],
+      "keywords": ["print", "printing", "upload", "copies", "color", "colour", "bw", "duplex", "two sided", "flip", "paper", "a4", "a5", "legal", "page range", "rotate", "id card", "2 in 1", "aadhaar", "प्रिंट", "प्रिंटिंग", "अपलोड", "कॉपी", "रंगीन", "कागज", "पेज", "आईडी कार्ड", "दोनों तरफ"],
+      "title_en": "How to Print Documents",
+      "title_hi": "दस्तावेज़ प्रिंट कैसे करें",
+      "content_en": "Printing takes 4 quick steps on **/print**:\n1. **Details:** Enter your Full Name and 10-digit Mobile Number.\n2. **Upload Files:** Tap to pick PDF, JPG, PNG, or HEIC (up to {maxFileMb} MB each, max 20 files). You can **Preview (eye icon)** any file, **Rotate 90°** sideways photos, or select 2 ID photos to use **2-in-1 ID Card Mode**!\n3. **Print Options:** Choose B/W ({priceBw}) or Colour ({priceColor}), Copies (1–100), Paper size ({papers}), and Page range (e.g. `1-3, 5`). For password-locked PDFs (like e-Aadhaar), enter the PDF password in the lock box.\n4. **Pay & Collect:** Pay via UPI QR/app or Cash at Counter. Prints start automatically after verification!",
+      "content_hi": "**/print** पर प्रिंट करवाने के 4 आसान चरण हैं:\n1. **जानकारी:** अपना पूरा नाम और 10 अंकों का मोबाइल नंबर लिखें।\n2. **फ़ाइल अपलोड:** PDF, JPG, PNG या HEIC चुनें (अधिकतम {maxFileMb} MB प्रति फ़ाइल)। आप **आँख (Preview) आइकन** से फ़ाइल देख सकते हैं, टेढ़ी फ़ोटो **90° घुमा** सकते हैं, या 2 ID फ़ोटो चुनकर **2-in-1 ID कार्ड मोड** इस्तेमाल कर सकते हैं!\n3. **प्रिंट सेटिंग:** B/W ({priceBw}) या कलर ({priceColor}), कॉपी (1–100), पेपर ({papers}) और पेज रेंज (जैसे `1-3, 5`) चुनें। लॉक PDF (जैसे ई-आधार) के लिए पासवर्ड बॉक्स में पासवर्ड डालें।\n4. **भुगतान और प्रिंट:** UPI QR/ऐप या काउंटर कैश से भुगतान करें। सत्यापन के तुरंत बाद प्रिंट निकल आएगा!",
+      "actions": [
+        { "label_en": "Go to Print Page", "label_hi": "प्रिंट पेज खोलें", "href": "/print" }
+      ]
+    },
+    {
+      "id": "aadhaar_password",
+      "category": "print",
+      "routes": ["/print", "/tools"],
+      "keywords": ["aadhaar", "aadhar", "e-aadhaar", "eaadhaar", "password", "locked", "unlock", "encrypted", "bank statement", "pdf password", "आधार", "ई-आधार", "पासवर्ड", "लॉक", "अनलॉक"],
+      "title_en": "e-Aadhaar & Locked PDF Password Help",
+      "title_hi": "ई-आधार और लॉक PDF का पासवर्ड",
+      "content_en": "To print or unlock an **e-Aadhaar PDF**, the password is **8 characters**:\n• **First 4 letters of your name in CAPITAL** + **4-digit Year of Birth**.\n• Example: Name *Ramesh Kumar*, Birth Year *1992* -> Password: **`RAME1992`**\n• If your name has fewer than 4 letters (e.g. *Anu*), include the space or initial letters as printed on Aadhaar.\n\nYou can enter this password directly in **Print Options** on `/print`, or permanently remove the password using **Unlock PDF** on `/tools#unlock`.",
+      "content_hi": "**ई-आधार PDF** खोलने या प्रिंट करने का पासवर्ड **8 अक्षरों** का होता है:\n• **नाम के पहले 4 अक्षर बड़े (CAPITAL) में** + **जन्म का 4 अंकों का वर्ष**।\n• उदाहरण: नाम *Ramesh Kumar*, जन्म वर्ष *1992* -> पासवर्ड: **`RAME1992`**\n\nआप यह पासवर्ड सीधे `/print` के **प्रिंट सेटिंग** चरण में डाल सकते हैं, या `/tools#unlock` से पासवर्ड हमेशा के लिए हटा सकते हैं।",
+      "actions": [
+        { "label_en": "Open Unlock PDF Tool", "label_hi": "अनलॉक PDF टूल खोलें", "href": "/tools#unlock" },
+        { "label_en": "Print Document", "label_hi": "प्रिंट करें", "href": "/print" }
+      ]
+    },
+    {
+      "id": "design_flow",
+      "category": "design",
+      "routes": ["/design"],
+      "keywords": ["design", "logo", "visiting card", "wedding", "invitation", "banner", "flex", "poster", "social", "biodata", "resume", "pamphlet", "custom", "designer", "डिज़ाइन", "लोगो", "कार्ड", "शादी", "बैनर", "पोस्टर", "बायोडाटा"],
+      "title_en": "How to Order a Custom Design",
+      "title_hi": "कस्टम डिज़ाइन ऑर्डर कैसे करें",
+      "content_en": "Ordering a custom design on **/design** takes 3 steps:\n1. **Your Details:** Enter name, 10-digit mobile, and optional email.\n2. **Requirement:** Choose service (Visiting card, Logo, Wedding card, Banner/Flex, Poster, Social post, Biodata/Resume), pick a package ({packagesSummary}), enter a title, description, text to print, size, colours, and deadline.\n3. **Files & Submit:** Optionally attach logos/photos/reference samples (preview them with the eye icon!), submit, and pay via UPI or Cash.\n\nOnce finished, you can download your final design files from your **Order link** for 30 days.",
+      "content_hi": "**/design** पर डिज़ाइन बनवाने के 3 चरण हैं:\n1. **आपकी जानकारी:** नाम, 10 अंकों का मोबाइल और ईमेल (वैकल्पिक) भरें।\n2. **ज़रूरत:** सेवा चुनें (विज़िटिंग कार्ड, लोगो, शादी कार्ड, बैनर, पोस्टर, बायोडाटा आदि), पैकेज चुनें ({packagesSummary}), शीर्षक, विवरण, टेक्स्ट और साइज लिखें।\n3. **फ़ाइलें और भुगतान:** अपने लोगो/फ़ोटो या सैंपल इमेज जोड़ें, सबमिट करें और UPI या कैश से भुगतान करें।\n\nडिज़ाइन तैयार होने पर आप अपने ऑर्डर लिंक से 30 दिनों तक फ़ाइलें डाउनलोड कर सकते हैं।",
+      "actions": [
+        { "label_en": "Order a Design", "label_hi": "डिज़ाइन ऑर्डर करें", "href": "/design" }
+      ]
+    },
+    {
+      "id": "tools_overview",
+      "category": "tools",
+      "routes": ["/tools"],
+      "keywords": ["tools", "pdf", "compress", "merge", "split", "jpg to pdf", "photos to pdf", "word", "excel", "powerpoint", "ppt", "watermark", "rotate", "sign", "signature", "ocr", "redact", "crop", "page numbers", "markdown", "summarize", "translate", "govt", "sso", "ssc", "upsc", "photo resizer", "100kb", "50kb", "20kb", "scanner", "टूल", "कम्प्रेस", "मर्ज", "जोड़ें", "हस्ताक्षर", "सरकारी", "रीसाइज़", "स्कैनर"],
+      "title_en": "PDF & Govt Exam Tools Studio",
+      "title_hi": "PDF व सरकारी फॉर्म डॉक्यूमेंट टूल्स",
+      "content_en": "Our **/tools** studio runs 100% privately inside your browser (files never leave your device until you choose Print!):\n• **Govt & Exam Specials:** Compress PDF (<100KB for Rajasthan SSO/SSC, <200KB for UPSC/NTA), Govt Photo Resizer (Passport photo <50KB, Signature <20KB), AI Document Scanner, Unlock e-Aadhaar.\n• **Organize & Edit:** Merge PDF, Split PDF, Remove/Extract/Organize Pages, Rotate, Add Watermark, Page Numbers, Crop, Sign PDF, Redact sensitive info.\n• **Convert & AI:** JPG/Word/Excel/PPT/HTML to PDF, PDF to Word/Excel/PPT/JPG/Markdown/PDF-A, AI Summarizer, Translate PDF.\n\n1st tool use is **Free**! After processing, click **Download** or **Print this document now**.",
+      "content_hi": "**/tools** स्टूडियो पूरी तरह आपके ब्राउज़र में काम करता है (आपकी फ़ाइलें सुरक्षित रहती हैं):\n• **सरकारी फॉर्म स्पेशल:** PDF कम्प्रेस (<100KB SSO/SSC के लिए, <200KB UPSC/NTA के लिए), सरकारी फ़ोटो रीसाइज़र (पासपोर्ट <50KB, हस्ताक्षर <20KB), AI स्कैनर, आधार अनलॉक।\n• **PDF एडिट और व्यवस्थित:** मर्ज (जोड़ें), स्प्लिट (अलग करें), पेज हटाएं/निकालें, रोटेट, वॉटरमार्क, पेज नंबर, क्रॉप, डिजिटल हस्ताक्षर, रेडैक्ट।\n• **कन्वर्ट और AI:** फ़ोटो/Word/Excel/PPT से PDF, PDF से Word/Excel/JPG/Markdown, AI सारांश व अनुवाद।\n\nपहली सेवा **मुफ़्त** है! प्रोसेस होने के बाद तुरंत **Download** करें या **Print** पर भेजें।",
+      "actions": [
+        { "label_en": "Compress PDF (<100KB)", "label_hi": "PDF कम्प्रेस करें", "href": "/tools#compress" },
+        { "label_en": "Govt Photo Resizer", "label_hi": "सरकारी फ़ोटो रीसाइज़र", "href": "/tools#resizer" },
+        { "label_en": "Merge PDFs", "label_hi": "PDF जोड़ें", "href": "/tools#merge" },
+        { "label_en": "All 30+ Tools", "label_hi": "सभी टूल्स देखें", "href": "/tools" }
+      ]
+    },
+    {
+      "id": "payment_utr",
+      "category": "payment",
+      "routes": ["/order"],
+      "keywords": ["pay", "payment", "upi", "qr", "phonepe", "gpay", "google pay", "paytm", "bhim", "utr", "transaction", "cash", "verify", "not received", "rejected", "refund", "failed", "भुगतान", "पेमेंट", "यूपीआई", "कैश", "नकद", "ट्रांज़ैक्शन", "अस्वीकार"],
+      "title_en": "How to Pay (UPI / Cash) & UTR Help",
+      "title_hi": "UPI / कैश भुगतान और UTR मदद",
+      "content_en": "On your order payment page (**/order**):\n• **UPI Payment:** Scan the QR code or tap **PhonePe / Google Pay / Paytm / BHIM** (the exact amount fills automatically). After paying, enter the **12-digit UTR / Transaction ID** (e.g. `412345678901`) from your UPI app receipt and tap **I have paid**.\n• **Cash Payment:** Tap **Pay Cash at Counter instead** and hand cash to the shopkeeper.\n• **If shopkeeper clicks 'Not received':** Don't worry—your files are safe! Check your UPI transaction ID or pay at the counter and re-submit.\n• **If order shows Rejected and you already paid:** Please show your UPI receipt at the shop counter for immediate help or refund.",
+      "content_hi": "ऑर्डर पेमेंट पेज (**/order**) पर:\n• **UPI भुगतान:** QR कोड स्कैन करें या **PhonePe / Google Pay / Paytm / BHIM** बटन दबाएं। भुगतान के बाद अपने UPI ऐप से **12 अंकों का UTR / ट्रांज़ैक्शन ID** (जैसे `412345678901`) डालकर **मैंने भुगतान कर दिया** दबाएं।\n• **नकद (Cash):** **काउंटर पर नकद दें** दबाएं और दुकानदार को पैसे दें।\n• **यदि 'Not received' संदेश आए:** चिंता न करें, आपकी फ़ाइलें सुरक्षित हैं—सही UTR दोबारा डालें या काउंटर पर कैश दें।\n• **यदि पैसे कटने के बाद ऑर्डर अस्वीकार दिखे:** तुरंत काउंटर पर पेमेंट रसीद दिखाएं।",
+      "actions": [
+        { "label_en": "Track / Open Order", "label_hi": "ऑर्डर खोलें", "href": "/order" }
+      ]
+    },
+    {
+      "id": "track_order",
+      "category": "orders",
+      "routes": ["/", "/order", "/account"],
+      "keywords": ["track", "status", "where is my order", "download", "order code", "lost", "find", "history", "account", "sign in", "ट्रैक", "स्टेटस", "ऑर्डर", "डाउनलोड", "कोड", "खो गया", "खाता"],
+      "title_en": "Track Order & Download Files",
+      "title_hi": "ऑर्डर ट्रैक और फ़ाइल डाउनलोड करें",
+      "content_en": "To find an existing order:\n1. On the **Home page** (/), tap **Track or download an order**, enter your **Order Code** (like `P-0005` or `D-0005`) and the **10-digit mobile number** you used.\n2. Or check **Your recent orders** on the Home page (saved in this browser).\n3. If you signed in with **Google / Email** (/account), all your orders and saved preferences appear in your Account automatically!",
+      "content_hi": "अपना पुराना ऑर्डर देखने के लिए:\n1. **होम पेज** (/) पर **ऑर्डर ट्रैक करें** खोलें और अपना **ऑर्डर कोड** (जैसे `P-0005` या `D-0005`) और **10 अंकों का मोबाइल नंबर** डालें।\n2. या होम पेज पर **आपके हालिया ऑर्डर** सूची देखें।\n3. अगर आपने **Google / ईमेल** (/account) से साइन इन किया है, तो आपके सभी ऑर्डर खाते में अपने-आप दिखते हैं।",
+      "actions": [
+        { "label_en": "Go to Home Tracker", "label_hi": "होम पेज पर ट्रैक करें", "href": "/#trackSection" },
+        { "label_en": "My Account", "label_hi": "मेरा खाता", "href": "/account" }
+      ]
+    },
+    {
+      "id": "manual_duplex",
+      "category": "print",
+      "routes": ["/order", "/print"],
+      "keywords": ["flip", "both sides", "duplex", "front", "back", "turn stack", "manual", "पलटें", "दोनों तरफ", "आगे पीछे"],
+      "title_en": "Manual Two-Sided Printing (Page Flip)",
+      "title_hi": "दो-तरफ़ा प्रिंटिंग (पेज पलटना)",
+      "content_en": "If you chose **Both sides (you flip)**:\n1. First, the printer prints all **front pages** and pauses.\n2. Your order page will show **Turn the pages over**.\n3. Take the printed stack from the output tray **without changing page order**, flip the stack over as instructed on screen, put it back in the paper tray, and tap **I've put the pages back — continue**.\n4. The back sides will then print!",
+      "content_hi": "यदि आपने **दोनों तरफ़ (आप पलटेंगे)** चुना है:\n1. पहले सभी **सामने वाले पेज** छपेंगे और प्रिंटर रुकेगा।\n2. आपके ऑर्डर पेज पर **पेज पलटें** निर्देश दिखेगा।\n3. बिना क्रम बदले गड्डी को पलटकर वापस पेपर ट्रे में रखें और **मैंने पेज वापस रख दिए — आगे बढ़ें** दबाएं।\n4. फिर पीछे के हिस्से प्रिंट हो जाएंगे!"
+    },
+    {
+      "id": "privacy_security",
+      "category": "privacy",
+      "routes": ["/", "/print", "/design", "/tools"],
+      "keywords": ["privacy", "safe", "secure", "delete", "encryption", "encrypted", "data", "leak", "सुरक्षित", "गोपनीयता", "डिलीट", "सुरक्षा"],
+      "title_en": "Privacy & Automatic File Deletion",
+      "title_hi": "गोपनीयता और ऑटो डिलीट सुरक्षा",
+      "content_en": "Your documents are protected with **AES-256-GCM encryption** on the shop server:\n• **Print files:** Automatically deleted **{retentionHours} hours** after the order completes.\n• **Design files:** Kept for 30 days so you can re-download your design, then auto-deleted.\n• **Personal info (name/phone):** Erased after {piiRetentionDays} days.\n• **PDF Tools (/tools):** Run 100% inside your own browser—files never upload to any server unless you tap **Print this document now**.",
+      "content_hi": "आपके दस्तावेज़ **AES-256-GCM एन्क्रिप्शन** से सुरक्षित रहते हैं:\n• **प्रिंट फ़ाइलें:** ऑर्डर पूरा होने के **{retentionHours} घंटे** बाद अपने-आप डिलीट हो जाती हैं।\n• **डिज़ाइन फ़ाइलें:** 30 दिनों तक डाउनलोड के लिए उपलब्ध रहती हैं, फिर डिलीट हो जाती हैं।\n• **PDF टूल्स (/tools):** सीधे आपके ब्राउज़र में चलते हैं—जब तक आप प्रिंट न करें, कोई फ़ाइल सर्वर पर नहीं जाती।"
+    },
+    {
+      "id": "err_phone_name",
+      "category": "errors",
+      "errorCodes": ["bad_phone", "required"],
+      "routes": ["/print", "/design", "/"],
+      "keywords": ["phone", "mobile", "number", "10 digit", "invalid phone", "name", "error", "wrong", "मोबाइल", "नंबर", "गलत", "नाम"],
+      "title_en": "Fix: Mobile Number or Name Error",
+      "title_hi": "सुधार: मोबाइल नंबर या नाम की त्रुटि",
+      "content_en": "• **Mobile number** must be a valid **10-digit Indian mobile number** starting with `6`, `7`, `8`, or `9` (don't add `+91` or `0` if typing 10 digits, or remove extra spaces).\n• **Full name** must be at least 2 characters so the shopkeeper knows whose print it is.",
+      "content_hi": "• **मोबाइल नंबर** सही **10 अंकों का भारतीय नंबर** होना चाहिए (जो `6`, `7`, `8` या `9` से शुरू हो, बिना अतिरिक्त स्पेस के)।\n• **पूरा नाम** कम से कम 2 अक्षरों का लिखें ताकि दुकानदार आपका प्रिंट पहचान सके।"
+    },
+    {
+      "id": "err_file_upload",
+      "category": "errors",
+      "errorCodes": ["bad_file_print", "bad_file_design", "file_too_big", "too_many_files", "too_many_pages", "heic_not_supported", "bad_pdf", "bad_image", "no_files"],
+      "routes": ["/print", "/design", "/tools"],
+      "keywords": ["upload", "file", "too big", "30 mb", "heic", "iphone", "corrupt", "supported", "format", "pdf", "jpg", "png", "pages", "500", "फ़ाइल", "अपलोड", "बड़ी", "सपोर्ट"],
+      "title_en": "Fix: File Upload / Format Errors",
+      "title_hi": "सुधार: फ़ाइल अपलोड या फॉर्मेट समस्या",
+      "content_en": "• **Supported print types:** PDF, JPG, PNG (iPhone HEIC photos are auto-converted in modern browsers). For Word/Excel/PPT files, first convert them to PDF in **/tools**!\n• **Size limit:** Max **{maxFileMb} MB per file**, up to **20 files** and **500 pages** per PDF.\n• **File too big?** Use **Compress PDF** (`/tools#compress`) to shrink it before uploading!\n• **Corrupt PDF?** Try **Repair PDF** (`/tools#repair`).",
+      "content_hi": "• **प्रिंट के लिए मान्य फ़ाइलें:** PDF, JPG, PNG (iPhone HEIC अपने-आप बदल जाती है)। Word/Excel/PPT प्रिंट करने के लिए पहले **/tools** से PDF बनाएं!\n• **सीमा:** अधिकतम **{maxFileMb} MB प्रति फ़ाइल**, 20 फ़ाइलें, और 500 पेज प्रति PDF।\n• **फ़ाइल बहुत बड़ी है?** अपलोड से पहले **Compress PDF** (`/tools#compress`) से साइज कम करें।",
+      "actions": [
+        { "label_en": "Compress PDF", "label_hi": "PDF कम्प्रेस करें", "href": "/tools#compress" },
+        { "label_en": "Word/PPT to PDF", "label_hi": "Word/PPT से PDF", "href": "/tools#word_to_pdf" }
+      ]
+    },
+    {
+      "id": "err_range_copies",
+      "category": "errors",
+      "errorCodes": ["bad_range"],
+      "routes": ["/print", "/tools"],
+      "keywords": ["page range", "range", "pages", "1-3", "invalid page", "copies", "पेज रेंज", "कॉपी", "गलत पेज"],
+      "title_en": "Fix: Invalid Page Range",
+      "title_hi": "सुधार: पेज रेंज (Page Range) त्रुटि",
+      "content_en": "When selecting **Choose pages**:\n• Enter page numbers separated by commas or hyphens, like **`1-3, 5, 8-10`**.\n• Make sure the numbers are between `1` and the total page count of your PDF, and start page <= end page (e.g. `1-5`, not `5-1`).\n• Tip: Tap the **Eye (Preview) icon** next to the file to check which page numbers you need!",
+      "content_hi": "**चुने हुए पेज** लिखते समय:\n• कॉमा और डैश का प्रयोग करें, जैसे: **`1-3, 5, 8-10`**।\n• पेज संख्या `1` से कुल पेजों के बीच होनी चाहिए और पहला नंबर दूसरे से बड़ा न हो (जैसे `5-1` गलत है)।\n• मदद के लिए फ़ाइल के पास **आँख (Preview) आइकन** दबाकर पेज देख सकते हैं!"
+    },
+    {
+      "id": "err_utr_lookup",
+      "category": "errors",
+      "errorCodes": ["bad_utr", "lookup_failed", "bad_state", "closed_print", "closed_design", "rate_limited"],
+      "routes": ["/order", "/"],
+      "keywords": ["utr", "transaction id", "not found", "lookup", "mismatch", "bad state", "closed", "paused", "rate limit", "too many", "ट्रांज़ैक्शन", "ऑर्डर नहीं मिला", "बंद"],
+      "title_en": "Fix: Payment UTR, Lookup or Status Errors",
+      "title_hi": "सुधार: UTR, ऑर्डर खोज या स्टेटस त्रुटि",
+      "content_en": "• **Invalid UTR:** Enter the 6–30 character alphanumeric Transaction / UTR ID from your PhonePe, GPay, Paytm, or BHIM payment receipt (e.g. `412345678901`), or choose **Pay Cash at Counter**.\n• **Order not found:** Double-check both the Order Code (e.g. `P-0005` or `D-0005`) and the exact 10-digit mobile number used.\n• **Service paused (`closed_print` / `closed_design`):** The shop owner temporarily paused new orders; check with the counter.\n• **Too many attempts:** Wait a few minutes and try again.",
+      "content_hi": "• **गलत UTR:** अपने UPI ऐप (PhonePe/GPay/Paytm) की रसीद से 6–30 अक्षरों/अंकों की UTR या ट्रांज़ैक्शन ID डालें, या **काउंटर पर कैश** चुनें।\n• **ऑर्डर नहीं मिला:** सही ऑर्डर कोड (`P-0005` / `D-0005`) और वही 10 अंकों का मोबाइल नंबर जांचें।\n• **सेवा अस्थायी रूप से बंद:** दुकानदार ने अभी नए ऑर्डर रोके हैं; कृपया काउंटर पर पूछें।"
+    }
+  ]
+}

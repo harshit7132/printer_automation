@@ -1,4 +1,4 @@
-import { t, apply, setLang, getLang, hasSavedLang } from './i18n.js';
+import { t, apply, setLang, getLang, hasSavedLang, hasDeviceLang } from './i18n.js';
 import {
   initAuth, authReady, getToken, currentUser, onUserChange, setAuthLang, signInGoogle, signInEmail, registerEmail,
   signInGuest, resetPassword, authErrorKey, isCancel,
@@ -62,9 +62,14 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
     throw new ApiError(0, { error: { code: 'net', message: 'Network error' } });
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data);
+  if (!res.ok) {
+    lastErrorCode = data?.error?.code || '';
+    throw new ApiError(res.status, data);
+  }
   return data;
 }
+
+let lastErrorCode = '';
 
 /** multipart upload with progress (fetch can't report upload progress) */
 export async function upload(path, formData, onProgress) {
@@ -79,9 +84,15 @@ export async function upload(path, formData, onProgress) {
       let data = {};
       try { data = JSON.parse(xhr.responseText); } catch { /* ignore */ }
       if (xhr.status >= 200 && xhr.status < 300) resolve(data);
-      else reject(new ApiError(xhr.status, data));
+      else {
+        lastErrorCode = data?.error?.code || '';
+        reject(new ApiError(xhr.status, data));
+      }
     };
-    xhr.onerror = () => reject(new ApiError(0, { error: { code: 'net' } }));
+    xhr.onerror = () => {
+      lastErrorCode = 'net';
+      reject(new ApiError(0, { error: { code: 'net' } }));
+    };
     xhr.send(formData);
   });
 }
@@ -99,6 +110,11 @@ export function toast(msg, type = '') {
   el.textContent = msg;
   toastWrap.append(el);
   setTimeout(() => el.remove(), type === 'bad' ? 5000 : 2800);
+  if (type === 'bad' && msg) {
+    const code = lastErrorCode;
+    lastErrorCode = '';
+    window.dispatchEvent(new CustomEvent('app:error', { detail: { message: msg, code } }));
+  }
 }
 
 export const myOrders = {
@@ -123,7 +139,11 @@ export function validPhone(v) {
 
 export function setFieldError(input, bad) {
   input.closest('.field')?.classList.toggle('invalid', bad);
-  if (bad) input.focus();
+  if (bad) {
+    input.focus();
+    const errText = input.closest('.field')?.querySelector('.err')?.textContent || input.id || 'invalid field';
+    window.dispatchEvent(new CustomEvent('app:error', { detail: { message: errText, field: input.id || input.name || '' } }));
+  }
   return bad;
 }
 
@@ -144,7 +164,7 @@ export async function initPage() {
   let cfg = null;
   try {
     cfg = await loadConfig();
-    if (!hasSavedLang() && cfg.defaultLang) setLang(cfg.defaultLang, false);
+    if (!hasSavedLang() && !hasDeviceLang() && cfg.defaultLang) setLang(cfg.defaultLang, false);
     $$('[data-shop-name]').forEach((el) => { el.textContent = cfg.shopName; });
     document.title = document.title.replace('e-Mitra', cfg.shopName);
   } catch {
@@ -164,6 +184,7 @@ export async function initPage() {
     });
     window.addEventListener('langchange', renderAccountBtn);
   }
+  import('./ai-widget.js').then((m) => m.initAiWidget?.()).catch(() => {});
   return cfg;
 }
 

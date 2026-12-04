@@ -151,6 +151,27 @@ assert.equal((await runAuth(`${COOKIE}=%ZZbad%encoding`))?.status, 401, 'Malform
 clearSession({ headers: { cookie: cookieVal }, secure: false }, mockRes);
 assert.equal((await runAuth(cookieVal))?.status, 401, 'Cleared session token must be revoked server-side');
 
+// 11. RAG Retrieval System
+console.log('✔ Testing RAG Knowledge & Retrieval...');
+const { assistCustomer } = await import('../rag/retriever.js');
+const aadhaarEn = assistCustomer({ query: 'aadhaar pdf password kya hai', lang: 'en', page: '/print' });
+assert.ok(aadhaarEn.sources.includes('aadhaar_password'), 'RAG should retrieve aadhaar_password chunk');
+assert.ok(aadhaarEn.reply.includes('RAME1992'), 'RAG answer must explain password formula');
+
+const errHi = assistCustomer({ errorCode: 'bad_phone', errorText: 'invalid phone', lang: 'hi', page: '/print' });
+assert.ok(errHi.sources.includes('err_phone_name'), 'RAG must map bad_phone error code');
+assert.ok(errHi.reply.includes('10'), 'Hindi error response must explain 10-digit mobile requirement');
+
+const confused = assistCustomer({ signal: 'bounce', lang: 'en', page: '/design', history: [{ path: '/' }, { path: '/print' }, { path: '/design' }] });
+assert.ok(confused.actions.length >= 3, 'Confusion signal must return navigation actions');
+
+const printStep2 = assistCustomer({ signal: 'init', lang: 'en', page: '/print', step: 2 });
+assert.ok(printStep2.title.includes('Step 2'), 'Print Step 2 init should return Step 2 upload guidance first');
+assert.ok(printStep2.reply.includes('2-in-1'), 'Print Step 2 guidance should describe upload features');
+
+const toolUnlock = assistCustomer({ signal: 'init', lang: 'en', page: '/tools#unlock' });
+assert.ok(toolUnlock.reply.includes('RAME1992'), 'Unlock tool init should show e-Aadhaar formula first');
+
 console.log('\n=========================================');
-console.log('🎉 ALL TESTS PASSED SUCCESSFULLY! (10/10)');
+console.log('🎉 ALL TESTS PASSED SUCCESSFULLY! (11/11)');
 console.log('=========================================\n');

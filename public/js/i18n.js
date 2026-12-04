@@ -467,6 +467,13 @@ const dict = {
     p_anonymous: 'a guest account (this phone only)',
     acc_off: 'Customer accounts are not available right now.',
     acc_signin_needed: 'Sign in to see your saved details and orders.',
+    ai_title: 'e-Mitra AI Helper',
+    ai_sub: 'Ask anything or let me guide you',
+    ai_btn: 'AI Help',
+    ai_ph: 'Ask a question (e.g. Aadhaar password, print rate)...',
+    ai_send: 'Ask',
+    ai_welcome: 'Hi! I can help you print documents, order designs, use PDF tools, pay by UPI/cash, or fix any error. What would you like to do?',
+    ai_confused_toast: 'Need help finding the right screen?',
   },
   hi: {
     lang_switch: 'English',
@@ -930,16 +937,38 @@ const dict = {
     p_anonymous: 'मेहमान खाता (सिर्फ़ यह फ़ोन)',
     acc_off: 'ग्राहक खाते अभी उपलब्ध नहीं हैं।',
     acc_signin_needed: 'अपनी सेव की गई जानकारी और ऑर्डर देखने के लिए साइन इन करें।',
+    ai_title: 'ई-मित्र AI सहायक',
+    ai_sub: 'कुछ भी पूछें या मदद लें',
+    ai_btn: 'AI मदद',
+    ai_ph: 'अपना सवाल पूछें (जैसे: आधार पासवर्ड, प्रिंट रेट)...',
+    ai_send: 'पूछें',
+    ai_welcome: 'नमस्ते! मैं प्रिंट करने, डिज़ाइन बनवाने, PDF टूल्स, UPI भुगतान या किसी भी त्रुटि को ठीक करने में आपकी मदद कर सकता हूँ। बताइए क्या काम है?',
+    ai_confused_toast: 'सही पेज ढूँढने में मदद चाहिए?',
   },
 };
 
-let lang = 'en';
-try {
-  lang = localStorage.getItem('lang') || '';
-} catch { /* storage blocked */ }
-if (!dict[lang]) lang = '';
+function detectDeviceLang() {
+  try {
+    const list = [...(navigator.languages || []), navigator.language].filter(Boolean);
+    for (const l of list) {
+      const code = String(l).toLowerCase().split(/[-_]/)[0];
+      if (dict[code]) return code;
+    }
+  } catch { /* ignore */ }
+  return '';
+}
 
-export const hasSavedLang = () => !!lang;
+let savedLang = '';
+try {
+  savedLang = localStorage.getItem('lang') || '';
+} catch { /* storage blocked */ }
+if (!dict[savedLang]) savedLang = '';
+
+const deviceLang = detectDeviceLang();
+let lang = savedLang || deviceLang || 'en';
+
+export const hasSavedLang = () => !!savedLang;
+export const hasDeviceLang = () => !!deviceLang;
 export const getLang = () => lang || 'en';
 
 export function t(key, vars = {}) {

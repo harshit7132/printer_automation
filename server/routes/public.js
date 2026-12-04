@@ -14,6 +14,7 @@ import { continueAfterFlip } from '../printer.js';
 import { accountsEnabled } from '../customers.js';
 import { emitOrderUpdate, orderEvents } from '../events.js';
 import { HttpError, asyncH, cleanText, cleanPhone, clampInt, isId, contentDisposition } from '../util.js';
+import { assistCustomer } from '../../rag/retriever.js';
 
 export const SERVICES = ['logo', 'visiting', 'wedding', 'banner', 'poster', 'social', 'biodata', 'other'];
 const r = Router();
@@ -305,5 +306,20 @@ r.get('/orders/:id/download/:fid', readLimiter, asyncH(async (req, res) => {
   res.set('Content-Disposition', contentDisposition(fileName(f)));
   res.send(readStored(f.id));
 }));
+
+r.post('/ai/assist', readLimiter, (req, res) => {
+  const b = req.body || {};
+  const query = cleanText(b.query, 400);
+  const lang = b.lang === 'hi' ? 'hi' : 'en';
+  const page = cleanText(b.page, 120) || '/';
+  const step = clampInt(b.step, 0, 10, 0);
+  const errorCode = cleanText(b.errorCode, 60);
+  const errorText = cleanText(b.errorText, 240);
+  const signal = cleanText(b.signal, 40);
+  const history = Array.isArray(b.history)
+    ? b.history.slice(-12).map((h) => ({ path: cleanText(h?.path, 80), step: clampInt(h?.step, 0, 10, 0) }))
+    : [];
+  res.json(assistCustomer({ query, lang, page, step, history, errorCode, errorText, signal }));
+});
 
 export default r;
