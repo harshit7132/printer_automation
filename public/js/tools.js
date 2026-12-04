@@ -1,4 +1,4 @@
-import { initPage, $, $$, esc, rupees, fmtSize, fileIcon, fileThumb, openFilePreview, ICONS, toast } from './common.js';
+import { initPage, $, $$, esc, rupees, fmtSize, fileIcon, fileThumb, openFilePreview, ICONS, toast, api, errorText } from './common.js';
 import { t, getLang } from './i18n.js';
 
 const cfg = await initPage();
@@ -1457,7 +1457,8 @@ function showResult() {
 
   const count = getUsageCount();
   const isFree = count === 0;
-  const url = URL.createObjectURL(state.resultBlob);
+  const unlocked = isFree || state.paid;
+  const url = unlocked ? URL.createObjectURL(state.resultBlob) : '';
   const isImage = state.resultBlob.type.startsWith('image/');
 
   el.innerHTML = `
@@ -1465,30 +1466,35 @@ function showResult() {
     <h3 style="margin: 0 0 6px; font-size: 1.5rem">Document Ready!</h3>
     <div class="result-stats-pill">${esc(state.resultMeta)}</div>
 
-    ${isImage ? `<img class="preview-box" src="${url}" alt="Preview" style="margin: 12px auto; max-height: 320px; border-radius: 12px; box-shadow: var(--shadow)">` : ''}
+    ${unlocked && isImage ? `<img class="preview-box" src="${url}" alt="Preview" style="margin: 12px auto; max-height: 320px; border-radius: 12px; box-shadow: var(--shadow)">` : ''}
 
     ${isFree ? `
       <div style="margin: 14px 0">
         <span class="free-badge">✨ 1st Kiosk Service Free!</span>
       </div>
-    ` : `
+    ` : !state.paid ? `
       <div class="pay-banner" style="max-width: 480px; margin: 16px auto; text-align: left">
         <div style="display: flex; align-items: center; justify-content: space-between">
           <b>Kiosk Service Fee</b>
           <b style="font-size: 1.25rem; color: var(--primary)">₹2</b>
         </div>
-        <p class="muted small" style="margin: 4px 0 10px">Scan &amp; pay ₹2 via any UPI app or pay cash at counter.</p>
-        <div style="display: flex; gap: 8px">
-          <button class="btn btn-sm btn-primary" type="button" id="payVerifyBtn">✓ I have paid ₹2</button>
-          <button class="btn btn-sm btn-ghost" type="button" id="payCashBtn">💵 Pay Cash</button>
+        <p class="muted small" style="margin: 4px 0 10px">Pay ₹2 by UPI and enter your Transaction / UTR ID to unlock download, or pay cash at counter.</p>
+        <div style="display: flex; gap: 8px; margin-bottom: 10px">
+          <input type="text" id="toolUtrInput" placeholder="Enter 12-digit UPI UTR ID" maxlength="30" style="font-weight: 700; text-transform: uppercase">
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button class="btn btn-sm btn-primary" type="button" id="payVerifyBtn">✓ Verify ₹2 UTR</button>
+          <button class="btn btn-sm btn-ghost" type="button" id="payCashBtn">💵 Pay Cash at Counter</button>
         </div>
       </div>
-    `}
+    ` : ''}
 
-    <div class="result-actions-grid" id="actionRow" style="${!isFree && !state.paid ? 'opacity: 0.4; pointer-events: none' : ''}">
-      <a class="btn btn-primary btn-lg" href="${url}" download="${esc(state.resultName)}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px">
-        ${ICONS.download} Download ${esc(state.resultName)}
-      </a>
+    <div class="result-actions-grid" id="actionRow">
+      ${unlocked ? `
+        <a class="btn btn-primary btn-lg" href="${url}" download="${esc(state.resultName)}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px">
+          ${ICONS.download} Download ${esc(state.resultName)}
+        </a>
+      ` : ''}
       <button class="btn btn-ghost" type="button" id="directPrintBtn">
         🖨️ Print this document now (${cfg ? rupees(cfg.prices.bw) : '₹3'}/page)
       </button>
@@ -1505,20 +1511,40 @@ function showResult() {
     recordUsage();
   }
 
-  $('#payVerifyBtn')?.addEventListener('click', () => {
-    state.paid = true;
-    recordUsage();
-    toast('Payment verified! Download unlocked', 'ok');
-    $('#actionRow').style.opacity = '1';
-    $('#actionRow').style.pointerEvents = 'auto';
+  $('#payVerifyBtn')?.addEventListener('click', async () => {
+    const utr = ($('#toolUtrInput')?.value || '').replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{6,30}$/.test(utr)) {
+      toast('Please enter a valid 6–30 digit UPI Transaction / UTR ID', 'bad');
+      $('#toolUtrInput')?.focus();
+      return;
+    }
+    const btn = $('#payVerifyBtn');
+    btn.disabled = true;
+    try {
+      await api('/api/tools/pay', { method: 'POST', body: { mode: 'upi', utr, tool: state.currentTool } });
+      state.paid = true;
+      recordUsage();
+      toast('UTR logged & verified! Download unlocked', 'ok');
+      showResult();
+    } catch (err) {
+      toast(errorText(err), 'bad');
+      btn.disabled = false;
+    }
   });
 
-  $('#payCashBtn')?.addEventListener('click', () => {
-    state.paid = true;
-    recordUsage();
-    toast('Cash at counter noted. Download unlocked', 'ok');
-    $('#actionRow').style.opacity = '1';
-    $('#actionRow').style.pointerEvents = 'auto';
+  $('#payCashBtn')?.addEventListener('click', async () => {
+    const btn = $('#payCashBtn');
+    btn.disabled = true;
+    try {
+      await api('/api/tools/pay', { method: 'POST', body: { mode: 'cash', tool: state.currentTool } });
+      state.paid = true;
+      recordUsage();
+      toast('Cash payment noted to owner. Download unlocked', 'ok');
+      showResult();
+    } catch (err) {
+      toast(errorText(err), 'bad');
+      btn.disabled = false;
+    }
   });
 
   $('#processAnotherBtn')?.addEventListener('click', () => {

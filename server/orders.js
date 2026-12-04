@@ -17,7 +17,7 @@ const printFileView = (f) => {
 };
 
 export const FINAL = ['printed', 'completed', 'rejected', 'cancelled', 'expired'];
-const EXTRA_COLS = new Set(['verified_at', 'paid_at', 'done_at', 'error', 'admin_note', 'amount', 'pii']);
+const EXTRA_COLS = new Set(['verified_at', 'paid_at', 'done_at', 'error', 'admin_note', 'amount', 'pii', 'utr_hash']);
 
 export function loadOrder(id) {
   if (!isId(id)) return null;

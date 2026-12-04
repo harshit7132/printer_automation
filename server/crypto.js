@@ -46,6 +46,10 @@ export function sign(data) {
   return crypto.createHmac('sha256', SESSION_KEY).update(data).digest('base64url');
 }
 
+export function hmacUtr(utr) {
+  return crypto.createHmac('sha256', FIELD_KEY).update(String(utr || '').toUpperCase()).digest('base64url');
+}
+
 export function safeEqual(a, b) {
   const ha = crypto.createHash('sha256').update(String(a)).digest();
   const hb = crypto.createHash('sha256').update(String(b)).digest();

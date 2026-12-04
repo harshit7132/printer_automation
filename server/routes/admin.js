@@ -189,6 +189,9 @@ r.post('/orders/:id/action', asyncH(async (req, res) => {
   switch (action) {
     case 'verify': // payment confirmed (UPI or cash)
       if (!['payment_submitted', 'awaiting_payment'].includes(o.status)) bad();
+      if (req.body?.expectedAmount !== undefined && Number(req.body.expectedAmount) !== o.amount) {
+        throw new HttpError(409, 'amount_changed', 'Order amount changed — refresh and verify the updated amount.');
+      }
       setStatus(o.id, o.type === 'print' ? 'queued' : 'in_progress', { verified_at: t, paid_at: o.paid_at || t, admin_note: null });
       if (o.type === 'print') kick();
       break;

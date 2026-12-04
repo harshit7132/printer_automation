@@ -227,7 +227,7 @@ function fileRow(f) {
 }
 
 function actionsFor(o, ctx) {
-  const b = (act, label, cls = 'btn-ghost') => `<button class="btn btn-sm ${cls}" type="button" data-act="${act}" data-id="${esc(o.id)}">${label}</button>`;
+  const b = (act, label, cls = 'btn-ghost') => `<button class="btn btn-sm ${cls}" type="button" data-act="${act}" data-id="${esc(o.id)}" data-amt="${o.amount}">${label}</button>`;
   const acts = [];
   switch (o.status) {
     case 'payment_submitted': {
@@ -362,7 +362,8 @@ $('#tab').addEventListener('click', async (e) => {
       await upload(`/api/admin/orders/${encodeURIComponent(id)}/deliver`, fd, (p) => { btn.textContent = `Uploading ${p}%`; });
       toast('Files uploaded. Press "Mark delivered" when everything is ready.', 'ok');
     } else {
-      await A(`/orders/${encodeURIComponent(id)}/action`, { method: 'POST', body: { action: act, note } });
+      const expectedAmount = act === 'verify' && btn.dataset.amt !== undefined ? Number(btn.dataset.amt) : undefined;
+      await A(`/orders/${encodeURIComponent(id)}/action`, { method: 'POST', body: { action: act, note, expectedAmount } });
       toast(act === 'verify' ? '✓ Verified — processing started' : 'Done', 'ok');
     }
     await refreshSummary();

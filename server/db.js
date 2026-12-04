@@ -89,10 +89,12 @@ function addColumn(table, col, def) {
   if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 addColumn('orders', 'customer_uid', 'TEXT');
+addColumn('orders', 'utr_hash', 'TEXT');
 addColumn('files', 'opts', 'TEXT');                       // JSON print options (not sensitive)
 addColumn('files', 'sel_pages', 'INTEGER NOT NULL DEFAULT 0'); // pages selected by the page range
 addColumn('files', 'stage', 'INTEGER NOT NULL DEFAULT 0');     // 0 waiting, 1 fronts printed (manual 2-sided), 2 done
 db.exec('CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_uid, created_at)');
+db.exec('CREATE INDEX IF NOT EXISTS idx_orders_utr_hash ON orders(utr_hash)');
 
 const DEFAULTS = {
   shop_name: 'e-Mitra Print & Design',

@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { config } from '../config.js';
 import { db, getSettings, nextCode, audit, tx } from '../db.js';
-import { encryptJSON, decryptJSON, randomId } from '../crypto.js';
+import { encryptJSON, decryptJSON, randomId, hmacUtr } from '../crypto.js';
 import {
   processUpload, storeFile, readStored, deleteFileRow, purgeOrderFiles, cleanupTmp, fileName, TMP_DIR, MAX_FILE_MB,
 } from '../files.js';
@@ -21,7 +21,7 @@ const r = Router();
 
 const limited = (req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Too many requests. Please wait a few minutes.' } });
 const lim = (windowMin, limit) => rateLimit({ windowMs: windowMin * 60e3, limit, standardHeaders: 'draft-7', legacyHeaders: false, handler: limited });
-const createLimiter = lim(60, 30);
+const createLimiter = lim(60, 15);
 const actionLimiter = lim(15, 40);
 const lookupLimiter = lim(15, 10);
 const readLimiter = lim(5, 400);
@@ -96,7 +96,7 @@ r.post('/print-orders', createLimiter, upload.array('files', 20), asyncH(async (
 
 r.put('/orders/:id/print-options', actionLimiter, asyncH(async (req, res) => {
   const o = mustLoad(req.params.id);
-  if (o.type !== 'print' || !['draft', 'awaiting_payment'].includes(o.status)) throw new HttpError(409, 'bad_state', 'Options can no longer be changed');
+  if (o.type !== 'print' || o.status !== 'draft') throw new HttpError(409, 'bad_state', 'Options can no longer be changed');
   const wanted = Array.isArray(req.body?.files) ? req.body.files : [];
   const byId = new Map(wanted.filter((f) => f && isId(f.id)).map((f) => [f.id, f]));
   const existing = db.prepare("SELECT * FROM files WHERE order_id = ? AND kind = 'print'").all(o.id);
@@ -110,10 +110,15 @@ r.put('/orders/:id/print-options', actionLimiter, asyncH(async (req, res) => {
     if (!w) continue;
     normalized.push([f, normalizeOptions(w, f, caps, !!readOpts(f).encrypted)]); // throws on a bad page range
   }
-  for (const f of existing) if (!byId.has(f.id)) deleteFileRow(f);
-  for (const [f, n] of normalized) upd.run(n.copies, n.color, n.duplex, JSON.stringify(n.opts), n.selPages, f.id);
-  const amount = computePrintAmount(o.id);
-  setStatus(o.id, 'awaiting_payment', { amount });
+  const toDelete = existing.filter((f) => !byId.has(f.id));
+  tx(() => {
+    const fresh = loadOrder(o.id);
+    if (!fresh || fresh.status !== 'draft') throw new HttpError(409, 'bad_state', 'Options can no longer be changed');
+    for (const f of toDelete) deleteFileRow(f);
+    for (const [f, n] of normalized) upd.run(n.copies, n.color, n.duplex, JSON.stringify(n.opts), n.selPages, f.id);
+    const amount = computePrintAmount(o.id);
+    setStatus(o.id, 'awaiting_payment', { amount });
+  });
   res.json(await publicView(loadOrder(o.id)));
 }));
 
@@ -241,14 +246,25 @@ r.get('/orders/:id/events', sseLimiter, asyncH(async (req, res) => {
   });
 }));
 
+const usedToolUtrs = new Set();
+
 r.post('/orders/:id/payment', actionLimiter, asyncH(async (req, res) => {
   const o = mustLoad(req.params.id);
   if (o.status !== 'awaiting_payment') throw new HttpError(409, 'bad_state', 'This order is not waiting for payment');
   const utr = String(req.body?.utr || '').replace(/[\s-]/g, '').toUpperCase();
   if (!/^[A-Z0-9]{6,30}$/.test(utr)) throw new HttpError(400, 'bad_utr', 'Enter the transaction ID from your payment app');
+  const utrHash = hmacUtr(utr);
+  const dup = db.prepare(
+    "SELECT id FROM orders WHERE utr_hash = ? AND id != ? AND status IN ('payment_submitted','queued','printing','flip_needed','printed','in_progress','completed') LIMIT 1",
+  ).get(utrHash, o.id);
+  if (dup || usedToolUtrs.has(utrHash)) {
+    audit('customer', 'duplicate_utr', o.id, o.code);
+    throw new HttpError(409, 'duplicate_utr', 'This transaction ID has already been used for another order');
+  }
   const pii = decryptJSON(o.pii) || {};
+  delete pii.paymentMode;
   pii.utr = utr;
-  setStatus(o.id, 'payment_submitted', { pii: encryptJSON(pii), paid_at: Date.now(), admin_note: null });
+  setStatus(o.id, 'payment_submitted', { pii: encryptJSON(pii), utr_hash: utrHash, paid_at: Date.now(), admin_note: null });
   audit('customer', 'payment_submitted', o.id, o.code);
   notifyOwner(`💰 Verify payment\n${o.code} • ₹${(o.amount / 100).toFixed(2)}\nUTR: ${utr}`);
   res.json(await publicView(loadOrder(o.id)));
@@ -290,6 +306,7 @@ r.get('/orders/:id/preview/:fid', readLimiter, asyncH(async (req, res) => {
   const INLINE_OK = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif']);
   res.set('Content-Type', f.mime);
   if (INLINE_OK.has(f.mime)) {
+    if (f.mime !== 'application/pdf') res.set('Content-Security-Policy', "default-src 'none'");
     const ascii = fileName(f).replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
     res.set('Content-Disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName(f))}`);
   } else {
@@ -303,9 +320,34 @@ r.get('/orders/:id/download/:fid', readLimiter, asyncH(async (req, res) => {
   const f = isId(req.params.fid) && db.prepare("SELECT * FROM files WHERE id = ? AND order_id = ? AND kind = 'delivery' AND purged = 0").get(req.params.fid, o.id);
   if (!f || o.status !== 'completed') throw new HttpError(404, 'not_found', 'File not found');
   res.set('Content-Type', f.mime);
+  res.set('Content-Security-Policy', "default-src 'none'");
   res.set('Content-Disposition', contentDisposition(fileName(f)));
   res.send(readStored(f.id));
 }));
+
+r.post('/tools/pay', actionLimiter, (req, res) => {
+  const mode = req.body?.mode === 'cash' ? 'cash' : 'upi';
+  const tool = cleanText(req.body?.tool, 40) || 'pdf_tool';
+  if (mode === 'cash') {
+    audit('customer', 'tool_fee_cash', null, tool);
+    notifyOwner(`💵 PDF Tool Fee ₹2 (Cash)\nTool: ${tool}\nCollect ₹2 at counter`);
+    return res.json({ ok: true, mode: 'cash' });
+  }
+  const utr = String(req.body?.utr || '').replace(/[\s-]/g, '').toUpperCase();
+  if (!/^[A-Z0-9]{6,30}$/.test(utr)) throw new HttpError(400, 'bad_utr', 'Enter the transaction ID from your payment app');
+  const utrHash = hmacUtr(utr);
+  const dup = db.prepare(
+    "SELECT id FROM orders WHERE utr_hash = ? AND status IN ('payment_submitted','queued','printing','flip_needed','printed','in_progress','completed') LIMIT 1",
+  ).get(utrHash);
+  if (dup || usedToolUtrs.has(utrHash)) {
+    throw new HttpError(409, 'duplicate_utr', 'This transaction ID has already been used');
+  }
+  usedToolUtrs.add(utrHash);
+  if (usedToolUtrs.size > 1000) usedToolUtrs.clear();
+  audit('customer', 'tool_fee_upi', null, `${tool} • UTR:${utr}`);
+  notifyOwner(`💰 PDF Tool Fee ₹2 (UPI)\nTool: ${tool}\nUTR: ${utr}`);
+  res.json({ ok: true, mode: 'upi' });
+});
 
 r.post('/ai/assist', readLimiter, (req, res) => {
   const b = req.body || {};
